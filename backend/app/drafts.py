@@ -15,6 +15,10 @@ def prepare(db, session, fields):
         for key in ["area", "household_id", "household_name", "target_id", "target_revision"]:
             draft.pop(key, None)
     draft.update(facts)
+    if not draft.get("household") and intent in ("reschedule_followup", "complete_followup") and session.get("active_household_id"):
+        active = db.households.find_one({"_id":session["active_household_id"], "worker_id":worker})
+        if active:
+            draft.update(household=active["display_name"], area=active["area"])
     matches = resolve(db, worker, draft.get("household"), draft.get("area"))
     if len(matches) != 1:
         options = ", ".join(h["area"] for h in matches)
@@ -30,7 +34,7 @@ def prepare(db, session, fields):
     if kind in ("reschedule_followup", "complete_followup"):
         tasks = followups(db, worker, status="scheduled", household_id=h["_id"])
         task = next((t for t in tasks if t["record_id"] == draft.get("target_id")), None)
-        if not task and len(tasks) == 1:
+        if not task and len(tasks) == 1 and not draft.get("target_id"):
             task = tasks[0]
         if not task:
             draft["choices"] = [t["record_id"] for t in tasks[:10]]

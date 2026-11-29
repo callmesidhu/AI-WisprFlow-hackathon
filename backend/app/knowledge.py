@@ -16,7 +16,9 @@ def answer(db, session, fields):
         target = matches[0]["_id"]
     if fields.intent == "list_followups":
         rows = followups(db, worker, fields.due_day, "scheduled", target, limit=10)
-        return {"reply": "\n".join(f'{r["household_name"]} · {r["area"]} · {display_time(r["due_at_utc"])}' for r in rows) or empty}
+        result = {"reply": "\n".join(f'{r["household_name"]} · {r["area"]} · {display_time(r["due_at_utc"])}' for r in rows) or empty}
+        result["active_household_id"] = rows[0]["household_id"] if len(rows)==1 else None
+        return result
     if fields.intent == "get_visit_history":
         query = {"worker_id": worker, "kind": "record_visit"}
         target = target or session.get("active_household_id")
