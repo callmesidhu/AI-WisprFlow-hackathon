@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 
 from pydantic import ValidationError
@@ -7,10 +8,14 @@ from .calendar import today
 from .errors import Problem
 from .models import Extraction
 from .provider import provider
-from .visit_dates import ground_visit
+from .visit_dates import ground_followup, ground_visit
 
 SYSTEM = Path(__file__).with_name("instructions.txt").read_text(encoding="utf-8")
 SCHEMA = json.dumps(Extraction.model_json_schema(), ensure_ascii=False)
+RETURN_REQUEST = re.compile(
+    r"\b(?:follow[- ]?up|return|visit again|go back)\b|വീണ്ടും\s+(?:പോക|വര)|तय समय पर फिर|फिर\s+(?:जाना|जाऊँ|मिल)",
+    re.IGNORECASE,
+)
 
 
 def extract(text, session, directory):
@@ -30,7 +35,8 @@ def extract(text, session, directory):
             + json.dumps(context, default=str, ensure_ascii=False),
         },
     ]
-    for _ in range(2):
+    incomplete = None
+    for attempt in range(2):
         result = provider.call(
             "/v1/chat/completions",
             json={
@@ -52,7 +58,28 @@ def extract(text, session, directory):
             fields = Extraction.model_validate_json(
                 result["choices"][0]["message"]["content"]
             )
-            return ground_visit(fields, text)
+            fields = ground_followup(ground_visit(fields, text), text)
+            if (
+                attempt == 0
+                and fields.intent == "record_visit"
+                and len(text.split()) >= 10
+                and (
+                    not fields.observations
+                    or (
+                        RETURN_REQUEST.search(text)
+                        and fields.requested_follow_up is not True
+                    )
+                )
+            ):
+                incomplete = fields
+                messages.append(
+                    {
+                        "role": "system",
+                        "content": "Check the transcript again. Extract every expressly stated family or worker observation and any stated return visit in their separate fields. Leave fields unset if absent. Never put this checklist in reason_en.",
+                    }
+                )
+                continue
+            return fields
         except (ValidationError, KeyError, IndexError, TypeError):
             messages.append(
                 {
@@ -60,6 +87,8 @@ def extract(text, session, directory):
                     "content": "Return one valid object with only the allowed fields.",
                 }
             )
+    if incomplete is not None:
+        return incomplete
     raise Problem(
         502,
         "INVALID_EXTRACTION",

@@ -1,13 +1,46 @@
 import io
 import wave
+from json import dumps
 
 import httpx
 import pytest
 from app.clock_turn import clock_answer
 from app.errors import Problem
+from app.inference import extract
 from app.language import preserve_unspecified_child
 from app.provider import Sarvam
 from app.voice import check_audio, transcribe
+
+
+def test_incomplete_visit_extraction_is_retried(monkeypatch):
+    first = {"intent": "record_visit", "household": "Anjali"}
+    second = {
+        **first,
+        "observations": [
+            {
+                "text_en": "The family said the child felt better.",
+                "reported_by": "family",
+            }
+        ],
+        "requested_follow_up": True,
+    }
+    calls = []
+
+    def respond(path, *, json):
+        calls.append(json)
+        fields = first if len(calls) == 1 else second
+        return {"choices": [{"message": {"content": dumps(fields)}}]}
+
+    monkeypatch.setattr("app.inference.provider.call", respond)
+    fields = extract(
+        "I visited Anjali today. The family said the child felt better. I will return.",
+        {},
+        [],
+    )
+    assert len(calls) == 2
+    assert fields.observations[0].reported_by == "family"
+    assert fields.requested_follow_up is True
+    assert fields.due_time is None
 
 
 def test_hindi_translation_keeps_reported_child_unspecified():
