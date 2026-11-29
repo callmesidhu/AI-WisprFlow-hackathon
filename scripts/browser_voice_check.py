@@ -51,10 +51,19 @@ def main():
                 page.wait_for_url(re.compile(r".*/conversation/[a-f0-9]{32}"))
                 url = page.url
             record = page.get_by_role("button", name="Record a turn", exact=True)
+            audio_replies = []
+            page.on(
+                "response",
+                lambda r: (
+                    audio_replies.append(r)
+                    if r.url.endswith("/speech/synthesize")
+                    else None
+                ),
+            )
             with (
                 page.expect_response(
-                    lambda r: r.url.endswith("/speech/synthesize"), timeout=90000
-                ) as speech,
+                    lambda r: r.url.endswith("/speech/transcribe"), timeout=90000
+                ) as transcript,
                 page.expect_response(
                     lambda r: r.url.endswith("/turns"), timeout=90000
                 ) as response,
@@ -64,12 +73,23 @@ def main():
                     page.get_by_role("button", name="Pause conversation", exact=True)
                 ).to_be_enabled()
                 # No second click. Real audio levels drive the automatic send.
-            assert speech.value.body().startswith(b"RIFF")
+            data = response.value.json()
+            heard = transcript.value.json()
+            assert data.get("state") == goal, (heard, data)
+            if i == 1:
+                assert data["draft"].get("observations") and data["draft"].get(
+                    "due_day"
+                ), (heard, data)
             rearmed = page.get_by_role("button", name="Finish turn now", exact=True)
             expect(rearmed).to_be_enabled(timeout=45000)
+            assert audio_replies and audio_replies[0].body().startswith(b"RIFF")
+            timings = [
+                round(item.request.timing["responseEnd"] / 1000, 2)
+                for item in (transcript.value, response.value, audio_replies[0])
+            ]
+            print(f"Turn {i} seconds (transcript, reply, audio): {timings}", flush=True)
             page.get_by_role("button", name="Pause conversation", exact=True).click()
             expect(record).to_be_enabled()
-            data = response.value.json()
             assert response.value.request.post_data_json["input_locale"] == "ml-IN"
             if i != 5:
                 assert data["reply_locale"] == "ml-IN"
@@ -84,11 +104,16 @@ def main():
                 )
             if i == 3:
                 assert data["draft"]["due_time"].startswith("10:00")
+                followup = next(
+                    f for f in data["review_fields"] if f["key"] == "followup"
+                )
+                assert followup["changed"] and "09:00 IST" in followup["previous"]
             if i == 4:
                 report_id = data["result"]["record_id"]
                 assert data["result"]["followup_id"]
             if i == 5:
                 assert data["reply_locale"] == "hi-IN"
+                assert "बच्ची" not in data["reply"]
             if i == 6:
                 assert "Anjali" in data["reply"]
                 page.goto(args.url + "/reports/" + report_id)

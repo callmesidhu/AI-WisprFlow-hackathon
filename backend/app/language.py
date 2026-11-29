@@ -1,3 +1,5 @@
+import re
+
 from .errors import Problem
 from .provider import provider
 from .sample import FEVER, ROUTINE
@@ -47,7 +49,22 @@ def translate_text(text, locale, mode):
             "TRANSLATION_UNAVAILABLE",
             "Translation unavailable. The English source is available.",
         )
-    return value
+    return preserve_unspecified_child(text, value) if locale == "hi-IN" else value
+
+
+def preserve_unspecified_child(source, translated):
+    if not re.search(r"\bchild\b", source, re.IGNORECASE) or re.search(
+        r"\b(?:girl|boy|daughter|son|female|male|sister|brother|she|her|he|him|his)\b",
+        source,
+        re.IGNORECASE,
+    ):
+        return translated
+    # Hindi बच्चे is the generic oblique form. The provider sometimes picks बच्ची,
+    # which explicitly introduces a girl where the source only says child.
+    translated = re.sub(
+        r"बच्ची(?=\s+(?:को|से|के|की|का|में|ने|पर)(?:\s|[।,.]|$))", "बच्चे", translated
+    )
+    return translated.replace("बच्ची", "बच्चा")
 
 
 def clinical_lines(data, locale, mode):

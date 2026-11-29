@@ -5,8 +5,20 @@ import httpx
 import pytest
 from app.clock_turn import clock_answer
 from app.errors import Problem
+from app.language import preserve_unspecified_child
 from app.provider import Sarvam
 from app.voice import check_audio, transcribe
+
+
+def test_hindi_translation_keeps_reported_child_unspecified():
+    translated = "परिवार ने बताया कि बच्ची को कल से बुखार है।"
+    assert preserve_unspecified_child(
+        "Family reported the child had a fever.", translated
+    ) == ("परिवार ने बताया कि बच्चे को कल से बुखार है।")
+    assert (
+        preserve_unspecified_child("Family reported the child is a girl.", translated)
+        == translated
+    )
 
 
 @pytest.mark.parametrize("status,expected", [(401, 502), (429, 429), (503, 502)])
