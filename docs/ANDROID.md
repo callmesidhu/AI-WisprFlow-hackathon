@@ -22,3 +22,5 @@ Remove that exception after the demo with `Remove-NetFirewallRule -DisplayName '
 ## Build the APK again
 
 Install JDK 17 or newer, Android SDK Platform 36 and build-tools 36.0.0. Set ANDROID_HOME and JAVA_HOME, then run `python scripts/build_android.py`. The output is `output/android/AshaSathi.apk`. The SDK signs it with the developer's local debug certificate for sideload testing. Signing keys stay outside the repository. A build from a different developer's certificate requires removing the old installation before installing that build.
+
+Version 1.1 includes the native launcher icon and startup screen. Install it over version 1.0 from the same signing key to keep the existing setup. To regenerate the Android and web icons from the supplied monogram after editing the artwork, install Pillow and run `python scripts/build_brand_assets.py`.

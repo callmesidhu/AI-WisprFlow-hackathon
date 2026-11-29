@@ -5,12 +5,14 @@ import android.app.*;
 import android.os.Bundle;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.view.*;
 import android.webkit.*;
 import android.widget.*;
 import java.net.InetAddress;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import in.ashasathi.notebook.R;
 
 public class NotebookActivity extends Activity {
     private WebView web;
@@ -39,14 +41,23 @@ public class NotebookActivity extends Activity {
         int pad=(int)(24*getResources().getDisplayMetrics().density);
         form.setPadding(pad,pad*2,pad,pad);
         form.setBackgroundColor(Color.rgb(250,247,242));
-        TextView title=new TextView(this); title.setText("AshaSathi"); title.setTextSize(36);
+        LinearLayout brand = new LinearLayout(this);
+        brand.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView mark = new ImageView(this);
+        mark.setImageResource(R.drawable.splash_mark);
+        mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        brand.addView(mark, pad*2, pad*2);
+        TextView title=new TextView(this); title.setText("AshaSathi"); title.setTextSize(33);
+        title.setTypeface(Typeface.SERIF);
+        title.setPadding(pad/2, 0, 0, 0);
+        brand.addView(title);
         TextView hint=new TextView(this); hint.setText("Connect to your computer on the same trusted Wi-Fi. Enter its IPv4 address. Keep Docker running on port 3000. Use fictional visits only.");
         hint.setTextSize(17);
         EditText ip=new EditText(this); ip.setSingleLine(true); ip.setHint("Computer IPv4 address");
         ip.setText(getPreferences(0).getString("host",""));
         Button start=new Button(this);start.setText("Open notebook");
         TextView status=new TextView(this);
-        form.addView(title);form.addView(hint);form.addView(ip);form.addView(start);form.addView(status);
+        form.addView(brand);form.addView(hint);form.addView(ip);form.addView(start);form.addView(status);
         setContentView(form);
         start.setOnClickListener(v->{
             String host=ip.getText().toString().trim();

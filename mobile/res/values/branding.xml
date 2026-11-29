@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="notebook_paper">#FAF7F2</color>
+    <style name="NotebookThemeBase" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@color/notebook_paper</item>
+        <item name="android:navigationBarColor">@color/notebook_paper</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+    <style name="NotebookTheme" parent="NotebookThemeBase">
+        <item name="android:windowBackground">@drawable/splash_legacy</item>
+    </style>
+</resources>
