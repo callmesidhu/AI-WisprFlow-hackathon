@@ -18,6 +18,18 @@ public class NotebookActivity extends Activity {
     private PermissionRequest waiting;
     private String origin;
     private int generation;
+    private PhoneMic phoneMic;
+    private boolean phonePermission;
+    void requestPhoneMic(){
+        if(web==null||web.getUrl()==null||!web.getUrl().startsWith(origin+"/"))return;
+        if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)answerPhoneMic(true);
+        else {phonePermission=true;requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},8);}
+    }
+    private void answerPhoneMic(boolean allowed){
+        if(web==null)return;
+        boolean ok=allowed&&phoneMic!=null&&phoneMic.begin();
+        web.evaluateJavascript("window.ashaMicReady?.("+ok+")",null);
+    }
 
     public void onCreate(Bundle state) { super.onCreate(state); setup(); }
     private void setup() {
@@ -87,6 +99,7 @@ public class NotebookActivity extends Activity {
             }
             public void onPermissionRequestCanceled(PermissionRequest req){if(waiting==req)waiting=null;}
         });
+        phoneMic=new PhoneMic(this);web.addJavascriptInterface(phoneMic,"AshaMic");
         setContentView(web);web.loadUrl(origin+"/home");
     }
     private void verifyFrame(WebView view,int attempt){
@@ -99,11 +112,12 @@ public class NotebookActivity extends Activity {
     private void grantMic(PermissionRequest req){req.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});}
     public void onRequestPermissionsResult(int code,String[] permissions,int[] grants){
         super.onRequestPermissionsResult(code,permissions,grants);
+        if(code==8 && phonePermission){phonePermission=false;answerPhoneMic(grants.length>0&&grants[0]==PackageManager.PERMISSION_GRANTED);}
         if(code==7 && waiting!=null){if(grants.length>0&&grants[0]==PackageManager.PERMISSION_GRANTED)grantMic(waiting);else waiting.deny();waiting=null;}
     }
     public void onBackPressed(){if(web!=null&&web.canGoBack())web.goBack();else if(web!=null)setup();else super.onBackPressed();}
-    protected void onStop(){if(web!=null){web.evaluateJavascript("window.ashaVoice?.closeCapture();window.ashaVoice?.silence()",null);web.onPause();}super.onStop();}
+    protected void onStop(){if(phoneMic!=null)phoneMic.abort();if(web!=null){web.evaluateJavascript("window.ashaVoice?.closeCapture();window.ashaVoice?.silence()",null);web.onPause();}super.onStop();}
     protected void onResume(){super.onResume();if(web!=null)web.onResume();}
-    private void shutdown(){generation++;if(waiting!=null){waiting.deny();waiting=null;}if(web!=null){web.destroy();web=null;}if(link!=null){link.close();link=null;}}
+    private void shutdown(){generation++;phonePermission=false;if(phoneMic!=null){phoneMic.abort();phoneMic=null;}if(waiting!=null){waiting.deny();waiting=null;}if(web!=null){web.destroy();web=null;}if(link!=null){link.close();link=null;}}
     protected void onDestroy(){shutdown();super.onDestroy();}
 }

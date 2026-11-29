@@ -1,6 +1,7 @@
 (() => {
   let capture, generation = 0, player, finish;
   function closeCapture() {
+    if(window.AshaMic){window.AshaMic.abort();}
     generation++;
     if (!capture) return;
     const {stream, context} = capture;
@@ -10,6 +11,17 @@
   }
   async function start() {
     closeCapture();
+    if(window.AshaMic){
+      const version=generation;
+      return new Promise((resolve,reject)=>{
+        window.ashaMicReady=ok=>{
+          window.ashaMicReady=undefined;
+          if(ok && version===generation)resolve();
+          else {window.AshaMic.abort();reject(Error("Android microphone unavailable."));}
+        };
+        window.AshaMic.request();
+      });
+    }
     const epoch = generation;
     if (!navigator.mediaDevices || !window.isSecureContext) throw Error("Microphone requires HTTPS or localhost.");
     const stream = await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true}});
@@ -34,6 +46,7 @@
     }
   }
   function stop() {
+    if(window.AshaMic)return Uint8Array.from(atob(window.AshaMic.finish()),c=>c.charCodeAt(0));
     const blocks = capture?.blocks || [];
     closeCapture();
     const count = blocks.reduce((n,block) => n + block.length,0);

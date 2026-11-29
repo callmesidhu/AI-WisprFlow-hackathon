@@ -19,11 +19,13 @@ def check_audio(data):
                 16000,
             ):
                 raise ValueError()
+            samples = audio.readframes(frames)
             if (
                 not 1600 <= frames <= 480000
-                or len(audio.readframes(frames)) != frames * 2
+                or len(samples) != frames * 2
             ):
                 raise ValueError()
+            return samples
     except (EOFError, ValueError, wave.Error):
         raise Problem(
             415, "UNSUPPORTED_AUDIO", "Use 0.1–30 seconds of mono 16 kHz PCM WAV."
@@ -31,7 +33,8 @@ def check_audio(data):
 
 
 def transcribe(data, locale):
-    check_audio(data)
+    if not any(check_audio(data)):
+        raise Problem(422, "SILENT_AUDIO", "No microphone signal. Check the microphone and try again.")
     result = provider.call(
         "/speech-to-text",
         files={"file": ("turn.wav", data, "audio/wav")},
