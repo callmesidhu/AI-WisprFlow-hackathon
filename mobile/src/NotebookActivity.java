@@ -8,7 +8,9 @@ import android.graphics.Color;
 import android.view.*;
 import android.webkit.*;
 import android.widget.*;
-import java.net.*;
+import java.net.InetAddress;
+import java.net.HttpURLConnection;
+import java.net.URL;
 
 public class NotebookActivity extends Activity {
     private WebView web;
@@ -90,3 +92,4 @@ public class NotebookActivity extends Activity {
     private void shutdown(){generation++;if(waiting!=null){waiting.deny();waiting=null;}if(web!=null){web.destroy();web=null;}if(link!=null){link.close();link=null;}}
     protected void onDestroy(){shutdown();super.onDestroy();}
 }
+
