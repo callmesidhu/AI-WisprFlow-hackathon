@@ -71,5 +71,8 @@
   "edit": "Review transcript",
   "noMatch": "No matching visits.",
   "choose": "Choose a language",
-  "micError": "Microphone unavailable. Check permission or type your turn."
+  "micError": "Microphone unavailable. Check permission or type your turn.",
+  "reset": "Reset fictional notebook",
+  "resetPrompt": "Delete this notebook’s fictional reports, drafts and reminders?",
+  "keep": "Keep notebook"
 }

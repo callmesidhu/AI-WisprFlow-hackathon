@@ -1,6 +1,6 @@
 from datetime import date
 from typing import Literal
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Query, Response, Request
 from .access import worker
 from .calendar import day_window, followups, today
 from .config import now
@@ -12,10 +12,18 @@ from .storage import db, public, scoped
 router = APIRouter()
 
 @router.post("/demo/session", status_code=201)
-def sandbox(response: Response):
+def sandbox(response: Response,request: Request):
     token = issue_scope(db)
-    response.set_cookie("asha_scope",token,httponly=True,samesite="strict",max_age=30*86400,path="/api/")
+    response.set_cookie("asha_scope",token,httponly=True,samesite="strict",secure=request.url.scheme=="https",max_age=30*86400,path="/api/")
     return {"worker":"Devika","synthetic":True}
+
+@router.post("/demo/reset")
+def reset(response: Response,request: Request,w: str = Depends(worker)):
+    # Only the worker selected by the opaque cookie is eligible for removal.
+    for collection in (db.sessions,db.records,db.households):
+        collection.delete_many({"worker_id":w})
+    db.workers.delete_one({"_id":w})
+    return sandbox(response,request)
 
 @router.get("/dashboard")
 def dashboard(w: str = Depends(worker)):

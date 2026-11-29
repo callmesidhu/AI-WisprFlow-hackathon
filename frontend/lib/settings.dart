@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'components.dart';
 import 'design.dart';
 import 'notebook.dart';
@@ -76,6 +77,22 @@ class Settings extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         Text(t.privacy, style: small),
+        TextButton.icon(
+          icon: const Icon(Icons.restart_alt),
+          label: Text(t.reset),
+          onPressed: () async {
+            final confirmed = await showDialog<bool>(context:context,builder:(dialog)=>AlertDialog(
+              title:Text(t.reset),content:Text(t.resetPrompt),actions:[
+                TextButton(onPressed:()=>Navigator.pop(dialog,false),child:Text(t.keep)),
+                FilledButton(onPressed:()=>Navigator.pop(dialog,true),child:Text(t.reset))]));
+            if(confirmed!=true || !context.mounted)return;
+            try{
+              await book.api.post('/demo/reset');
+              if(context.mounted)context.go('/');
+            }catch(e){
+              if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));
+            }
+          }),
       ],
     );
   }
