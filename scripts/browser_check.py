@@ -23,7 +23,7 @@ def main():
         page = context.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(args.url)
+        page.goto(args.url.rstrip("/") + "/home")
         enable_semantics(page)
         button = lambda name: page.get_by_role("button", name=name, exact=True)
         expect(button("Try the sample visit")).to_be_visible()

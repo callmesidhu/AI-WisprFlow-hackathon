@@ -17,7 +17,7 @@ def main():
     )
     parser.add_argument("--url", default="http://localhost:3000")
     args = parser.parse_args()
-    url = args.url
+    url = args.url.rstrip("/") + "/home"
     state = None
     expected = [
         "needs_clarification",

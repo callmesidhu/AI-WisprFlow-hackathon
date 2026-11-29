@@ -10,9 +10,9 @@ From a fresh clone with Docker and the Compose plugin, run:
 docker compose up
 ```
 
-Open **[AshaSathi on localhost:3000](http://localhost:3000)** when the web service is healthy. The initial build downloads Flutter, the renderer, Python packages and container images. A browser on localhost or HTTPS is required for the microphone.
+Open **[AshaSathi on localhost:3000](http://localhost:3000)** when the web service is healthy. The route-based landing page links into the field notebook, reports, follow-ups and settings. The initial build downloads Flutter, the renderer, Python packages and container images. A browser on localhost or HTTPS is required for the microphone.
 
-**Try the sample visit** on Home needs no key or environment file. Choose the sample turns to record Anjali's visit, answer 9 AM, correct it to 10 AM and approve it. Open the saved report, choose Hindi and check Follow-ups. Sample interpretation and translations are scripted. Saving, searching, reloading and retrieving the reminder use the real backend and MongoDB.
+**Try the sample visit** from the landing page needs no key or environment file. Choose the sample turns to record Anjali's visit, answer 9 AM, correct it to 10 AM and approve it. Open the saved report, choose Hindi and check Follow-ups. Sample interpretation and translations are scripted. Saving, searching, reloading and retrieving the reminder use the real backend and MongoDB.
 
 **Talk to AshaSathi** uses live Sarvam services. Set `SARVAM_API_KEY` in a local `.env` using `.env.example` as a guide, then run the same Compose command again. In Settings select the microphone and reply languages independently. Enable spoken replies to hear the readback. Each recording stops after 28 seconds. **Quick report** accepts an editable microphone transcript, typing, paste or external dictation from Wispr Flow.
 
@@ -23,6 +23,56 @@ Open **[AshaSathi on localhost:3000](http://localhost:3000)** when the web servi
 - The report and first reminder share one atomic MongoDB insert. An explicit new approval is required for corrections or schedule edits. Notifications are in-app due indicators.
 - The named volume survives container restarts. Settings offers a confirmed reset for this notebook. Port 3000 serves the Flutter application. FastAPI and MongoDB stay on the internal network.
 - English, Malayalam and Hindi UI resources, fonts and the web renderer ship with the application.
+
+## Development checks
+
+Create a Python environment and install the pinned development dependencies:
+
+```sh
+python -m venv .venv
+```
+
+On Windows PowerShell:
+
+```powershell
+.venv\Scripts\python.exe -m pip install -r backend\requirements-dev.txt
+docker compose up -d mongo
+cd backend
+..\.venv\Scripts\python.exe -m pytest -q
+..\.venv\Scripts\ruff.exe check app tests
+cd ..\frontend
+flutter pub get
+flutter test
+flutter analyze
+flutter build web --release
+```
+
+On macOS/Linux:
+
+```sh
+.venv/bin/python -m pip install -r backend/requirements-dev.txt
+docker compose up -d mongo
+cd backend
+../.venv/bin/python -m pytest -q
+../.venv/bin/ruff check app tests
+cd ../frontend
+flutter pub get
+flutter test
+flutter analyze
+flutter build web --release
+```
+
+Backend tests use a unique temporary database on the local MongoDB service and remove it after the run. The optional key-free Compose smoke test exercises the saved visit through a MongoDB restart. In PowerShell, use a throwaway port and blank provider key:
+
+```powershell
+$env:SARVAM_API_KEY = ''
+$env:WEB_PORT = '3001'
+docker compose -p ashasathi-smoke --env-file .env.example up --build -d
+.venv\Scripts\python.exe scripts\smoke_check.py --url http://localhost:3001 --restart --compose-project ashasathi-smoke
+docker compose -p ashasathi-smoke down -v
+```
+
+On macOS/Linux, prefix the `docker compose up` command with `SARVAM_API_KEY= WEB_PORT=3001` and use `.venv/bin/python` for the smoke script. Run this only against a fresh or disposable Compose project; it creates synthetic records, and `down -v` deletes that project's database volume.
 
 ## Submission materials
 

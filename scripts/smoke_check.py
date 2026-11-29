@@ -10,6 +10,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url",default="http://localhost:3000")
     parser.add_argument("--restart",action="store_true",help="Restart api and mongo in the current Compose project")
+    parser.add_argument("--compose-project",help="Compose project to restart when --restart is set")
     args=parser.parse_args()
     if args.restart and urlparse(args.url).hostname not in {"localhost","127.0.0.1"}:
         parser.error("Use a local Compose project for restart checks.")
@@ -32,7 +33,11 @@ def main():
         report=base+"/reports/"+state["result"]["record_id"]
         before=client.get(report).raise_for_status().json()
         if args.restart:
-            subprocess.run(["docker","compose","restart","mongo","api"],check=True)
+            command=["docker","compose"]
+            if args.compose_project:
+                command.extend(["-p",args.compose_project])
+            command.extend(["restart","mongo","api"])
+            subprocess.run(command,check=True)
             for _ in range(45):
                 try:
                     if client.get(base+"/ready").is_success:break

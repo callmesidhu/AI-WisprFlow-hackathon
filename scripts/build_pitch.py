@@ -67,7 +67,7 @@ text(
 text(
     50,
     451,
-    "Wispr Flow × Scaler  /  Build for Bharat  /  Round 2",
+    "Wispr Flow x Scaler  /  Build for Bharat  /  Round 2",
     12,
     600,
     "Body",
@@ -138,7 +138,7 @@ source = "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2312619"
 text(
     44,
     455,
-    "Source: Press Information Bureau, 20 September 2026 · The Last-Mile Architects of Rural Transformation",
+    "Source: Press Information Bureau, 20 September 2026 | The Last-Mile Architects of Rural Transformation",
     12,
     815,
     "Body",

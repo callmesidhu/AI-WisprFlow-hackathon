@@ -1,15 +1,42 @@
 # Implementation status
-29 November 2026 · Round 2
-## Execution checklist
-- [ ] Isolated synthetic worker, household directory and indexed MongoDB aggregates
-- [ ] LangGraph turn handling, draft clarification, correction and confirmation
-- [ ] Scoped retrieval, scheduling and read-only translation
-- [ ] Provider capabilities, real speech capture and labelled sample journey
-- [ ] Flutter field notebook, three scripts and responsive navigation
-- [ ] Key-free Compose build from clean checkout
-- [ ] Integration, browser and release checks
-- [ ] Pitch PDF, demo materials, verified GitHub push
 
-Initial inspection found the brief and supplied artwork only. Local Flutter 3.41.4, MongoDB and Docker CLI are available. No provider key was present in the environment. Hardware microphone, speaker and provider quality require separate validation.
+Updated 29 November 2026 after repository and Compose verification.
 
-First backend gate passed. Seven real-Mongo integration tests cover the three sample locales, correction, approval replay, isolation and missing keys. Live Sarvam translation, TTS and chat probes returned HTTP 200. Browser capture and full live flow are in progress.
+## P0 status
+
+| Area | Status | Evidence / limitation |
+|---|---|---|
+| Mobile-first Flutter field notebook | Implemented | Landing page is `/`; the working notebook is `/home`; reports, report detail, follow-ups, settings, quick report and conversations have explicit GoRouter paths. This landing-first routing is an intentional adaptation to the owner's request. |
+| Voice and dictation | Implemented, hardware check outstanding | Browser microphone capture sends bounded mono 16 kHz WAV to the backend. Quick Report remains an editable transcript field suitable for external dictation/paste. Real device, accent and speaker quality need human evaluation. |
+| Conversation, clarification and confirmation | Implemented | LangGraph routes bounded interpretation, validation, read-only retrieval and help. Writes require a server proposal and a current revision/proposal ID; corrections invalidate old proposals. |
+| Persistence and follow-ups | Implemented | MongoDB stores worker-scoped synthetic households, sessions and visit/follow-up aggregates. Create, reschedule and complete operations use the confirmation gate. Backend tests cover idempotency, stale revisions and scheduling approval. |
+| Translation and spoken output | Implemented through provider adapters and labelled sample | English is canonical; translated views do not overwrite records. Live provider capability reporting means configured, not guaranteed provider availability. No live provider call was made during this verification. |
+| Key-free startup and sample journey | Verified | An isolated Compose project started with an empty `SARVAM_API_KEY`; the key-free smoke journey saved the sample visit, translated it, restarted its Mongo/API services and re-read the same report/follow-up. |
+| Accessibility and UI | Implemented | English, Hindi and Malayalam UI resources; native script fonts; larger Inter typography; reduced-motion handling; responsive landing tests at 390px/1440px and 200% text scaling. |
+| Reproducible checks and docs | Implemented | Pinned development requirements, tests, Ruff, README commands, API/provider/privacy docs, demo script, and this status report. |
+
+## P1 / P2 and known limitations
+
+- In-app due/overdue follow-up status is implemented. No browser push, background alarm, calendar integration or `.ics` export is claimed.
+- No offline draft persistence, print/PDF report export, public HTTPS deployment, native Android package, supervisor analytics, official integration or production identity system.
+- Only English, Malayalam and Hindi are exposed. A provider key does not prove a modality is currently available or language quality is suitable; no unsupported language is presented as tested.
+- The live provider key is present in the pre-existing local Compose service's capability response. Its value was not read, logged or used for provider requests during this verification. External provider cost/availability and bilingual quality remain owner validation tasks.
+- All stored example households and observations must remain fictional. The cookie is a demo sandbox, not a production health-record identity system. Unsent text can be lost when a tab closes; microphone use requires localhost or HTTPS.
+- The root route is a public landing page and the notebook Home is `/home`; this differs from the original `/` Home route in `plan.md` by explicit product direction.
+
+## Verification run
+
+- `..\.venv\Scripts\python.exe -m pytest -q` from `backend/` — **23 passed**; two upstream AnyIO/LangGraph deprecation warnings.
+- `..\.venv\Scripts\ruff.exe check app tests` from `backend/` — **passed**.
+- `flutter test` from `frontend/` — **6 passed**, including responsive landing layout and 200% text scaling.
+- `flutter analyze` from `frontend/` — **no issues**.
+- `flutter build web --release` from `frontend/` — **passed**.
+- `..\.venv\Scripts\python.exe scripts\browser_check.py --url http://localhost:3001` — **passed** in Chrome: landing CTA, sample flow, report reload, Follow-ups route and no page errors.
+- `.venv\Scripts\python.exe scripts\smoke_check.py --url http://localhost:3001 --restart --compose-project ashasathi-verify` against an isolated, key-free Compose project — **passed**, including saved data after service restart.
+- `docker compose` built the API and Flutter/Nginx web image from the existing dependency locks. The frontend build emits Flutter's benign Material/Cupertino icon-font and wasm dry-run notices.
+
+## Provider and release gates
+
+- `.env.example` contains placeholders only. `SARVAM_API_KEY` belongs in the backend environment; it must never be copied into a Flutter bundle or committed.
+- The local live provider is not asserted to be available until a human-controlled, cost-aware live test completes.
+- Remaining owner-controlled release work: test microphone/speaker hardware and mixed-language speech; validate Hindi/Malayalam output with bilingual reviewers; review the synthetic-only demo, pitch PDF and links; record the human demo; verify public-repository and submission requirements. No upload or submission was performed.

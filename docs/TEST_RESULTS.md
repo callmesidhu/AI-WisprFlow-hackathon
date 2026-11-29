@@ -1,0 +1,36 @@
+# Verification results
+
+Verified 29 November 2026 on the repository working tree. These checks cover the deterministic sample workflow and build; they do not prove live Sarvam quality or physical microphone/speaker behavior.
+
+## Automated checks
+
+| Check | Command | Result |
+|---|---|---|
+| Backend workflow and safety tests | From `backend/`: `..\.venv\Scripts\python.exe -m pytest -q` | 23 passed. Two upstream deprecation warnings (Starlette/AnyIO and LangGraph checkpoint serializer). |
+| Backend lint | From `backend/`: `..\.venv\Scripts\ruff.exe check app tests` | Passed. |
+| Flutter widget tests | From `frontend/`: `flutter test` | 6 passed, including landing-page layout at 390×844 and 1440×900, 200% text scaling, wheel scrolling and typography. |
+| Flutter static analysis | From `frontend/`: `flutter analyze` | No issues. |
+| Flutter Web release | From `frontend/`: `flutter build web --release` | Passed. Flutter prints a harmless Material/Cupertino icon-font notice and wasm dry-run advisory. |
+| Browser sample journey | `..\.venv\Scripts\python.exe scripts\browser_check.py --url http://localhost:3001` | Passed in Chrome: landing CTA, sample turns, saved report deep-link/reload and Follow-ups navigation; no page errors. Requires Playwright and Chrome. |
+
+## Key-free Compose smoke
+
+Started an isolated Compose project with `SARVAM_API_KEY` blank and a free local port, leaving the pre-existing `wfh` services untouched. `scripts/smoke_check.py` verified the web entry, API readiness, synthetic Malayalam sample visit, confirmation, Hindi translated view and saved follow-up. It restarted only the isolated project's MongoDB and API containers, then verified the same saved report and follow-up remained available.
+
+Reproduce on a machine with Docker, Python `httpx` available and port 3001 free (PowerShell):
+
+```powershell
+$env:SARVAM_API_KEY = ''
+$env:WEB_PORT = '3001'
+docker compose -p ashasathi-verify --env-file .env.example up --build -d
+.venv\Scripts\python.exe scripts/smoke_check.py --url http://localhost:3001 --restart --compose-project ashasathi-verify
+docker compose -p ashasathi-verify down -v
+```
+
+`down -v` deletes the named synthetic test volume for this disposable project. Do not use it with a project containing data you want to keep.
+
+## Not validated here
+
+- No live provider request was made during this verification. A configured key is not proof of provider availability, successful language recognition or translation quality.
+- No physical microphone, device speaker, accent/mixed-language test, public deployment, PDF/print, offline draft, push notification, or external calendar test was performed.
+- The active pre-existing local stack was not restarted or reset. No `.env` value was read or exposed.
