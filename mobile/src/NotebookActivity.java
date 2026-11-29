@@ -66,6 +66,14 @@ public class NotebookActivity extends Activity {
         web.getSettings().setDomStorageEnabled(true);web.getSettings().setAllowFileAccess(false);
         web.getSettings().setAllowContentAccess(false);web.getSettings().setMediaPlaybackRequiresUserGesture(false);
         web.setWebViewClient(new WebViewClient(){
+            public void onPageFinished(WebView view,String url){
+                if(!url.startsWith(origin+"/"))return;
+
+                verifyFrame(view,0);
+            }
+            public void onReceivedError(WebView view,WebResourceRequest request,WebResourceError error){
+                if(request.isForMainFrame())Toast.makeText(NotebookActivity.this,"Connection lost. Press Back to reconnect.",Toast.LENGTH_LONG).show();
+            }
             public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest req){
                 return !req.getUrl().toString().startsWith(origin+"/");
             }
@@ -81,15 +89,21 @@ public class NotebookActivity extends Activity {
         });
         setContentView(web);web.loadUrl(origin+"/home");
     }
+    private void verifyFrame(WebView view,int attempt){
+        if(view!=web)return;
+        view.evaluateJavascript("!!document.querySelector('flutter-view') && !document.getElementById('boot') && window.isSecureContext",result->{
+            if("true".equals(result))android.util.Log.i("AshaSathi","Notebook rendered in a secure WebView origin");
+            else if(attempt<20)view.postDelayed(()->verifyFrame(view,attempt+1),1000);
+        });
+    }
     private void grantMic(PermissionRequest req){req.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});}
     public void onRequestPermissionsResult(int code,String[] permissions,int[] grants){
         super.onRequestPermissionsResult(code,permissions,grants);
         if(code==7 && waiting!=null){if(grants.length>0&&grants[0]==PackageManager.PERMISSION_GRANTED)grantMic(waiting);else waiting.deny();waiting=null;}
     }
     public void onBackPressed(){if(web!=null&&web.canGoBack())web.goBack();else if(web!=null)setup();else super.onBackPressed();}
-    protected void onPause(){if(web!=null){web.evaluateJavascript("window.ashaVoice?.closeCapture();window.ashaVoice?.silence()",null);web.onPause();}super.onPause();}
+    protected void onStop(){if(web!=null){web.evaluateJavascript("window.ashaVoice?.closeCapture();window.ashaVoice?.silence()",null);web.onPause();}super.onStop();}
     protected void onResume(){super.onResume();if(web!=null)web.onResume();}
     private void shutdown(){generation++;if(waiting!=null){waiting.deny();waiting=null;}if(web!=null){web.destroy();web=null;}if(link!=null){link.close();link=null;}}
     protected void onDestroy(){shutdown();super.onDestroy();}
 }
-
