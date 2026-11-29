@@ -105,7 +105,7 @@ class _Report extends State<Report> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(r['household_name'], style: title(30)),
-              Text('${r['area']} · ${ist(r['visit_at'])} IST', style: small),
+              Text('${r['area']} · ${visitWhen(r)}', style: small),
               SelectableText(r['_id'], style: mono),
               const Divider(height: 32),
               Text(t.english, style: title(22)),

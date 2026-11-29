@@ -4,7 +4,8 @@ from .language import clinical_lines, translate_text, words
 def review(data, locale, mode):
     parts = [data["household_name"] + " · " + data["area"]]
     if data.get("visit_day"):
-        parts.append(words(locale,"Visit","സന്ദർശനം","मुलाकात") + " · " + data["visit_day"])
+        when = data["visit_day"] + (" " + data["visit_time"][:5] + " IST" if data.get("visit_time") else "")
+        parts.append(words(locale,"Visit","സന്ദർശനം","मुलाकात") + " · " + when)
     parts.extend(clinical_lines(data, locale, mode))
     if data["kind"] == "complete_followup":
         parts.append(words(locale,"Mark follow-up completed","തുടർസന്ദർശനം പൂർത്തിയായതായി രേഖപ്പെടുത്തുക","अनुवर्ती मुलाकात पूरी चिह्नित करें"))
@@ -16,7 +17,8 @@ def review(data, locale, mode):
     return "\n".join(parts)
 
 def report_text(row, locale):
-    parts = [row["household_name"] + " · " + row["area"], display_time(row["visit_at"])]
+    when = display_time(row["visit_at"]) if row.get("visit_time_precision")=="minute" else row["visit_day"]
+    parts = [row["household_name"] + " · " + row["area"], when]
     parts.extend(clinical_lines(row, locale, row["mode"]))
     if row.get("followup"):
         task = row["followup"]

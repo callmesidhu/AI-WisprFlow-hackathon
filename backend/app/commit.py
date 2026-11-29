@@ -28,7 +28,8 @@ def commit_record(db, s):
            "household_id":draft["household_id"],"household_name":draft["household_name"],"area":draft["area"],
            "canonical_language":"en","source_locale":s["source_locale"],"status":"confirmed",
            "report_type":"demo_visit_record" if visit_day else "demo_followup",
-           "visit_at":(timestamp if str(today()) == visit_day else local_timestamp(visit_day)) if visit_day else None,
+           "visit_at":local_timestamp(visit_day,draft.get("visit_time") or "00:00") if visit_day else None,
+           "visit_time_precision":"minute" if draft.get("visit_time") else "day",
            "visit_day":visit_day,"observations":draft.get("observations",[]),
            "health_centre_visited":draft.get("health_centre_visited"), "requested_follow_up":bool(due),
            "created_at":timestamp,"confirmed_at":timestamp,"updated_at":timestamp}

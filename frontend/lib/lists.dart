@@ -113,7 +113,7 @@ class _Entries extends State<Entries> {
               child: ListTile(
                 leading: const Icon(Icons.menu_book_outlined),
                 title: Text(r['household_name'], style: title(20)),
-                subtitle: Text('${r['area']} · ${ist(r['visit_at'])} IST'),
+                subtitle: Text('${r['area']} · ${visitWhen(r)}'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.go('/reports/${r['_id']}'),
               ),

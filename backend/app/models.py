@@ -41,6 +41,7 @@ class Extraction(Strict):
     household: str | None = Field(None, max_length=80)
     area: str | None = Field(None, max_length=80)
     visit_day: date | None = None
+    visit_time: time | None = None
     observations: list[Observation] | None = Field(None, max_length=4)
     health_centre_visited: bool | None = None
     requested_follow_up: bool | None = None
@@ -49,7 +50,7 @@ class Extraction(Strict):
     target_locale: Locale | None = None
     reason_en: str | None = Field(None, max_length=200)
 
-    @field_validator("due_time")
+    @field_validator("due_time", "visit_time")
     @classmethod
     def local_clock_only(cls, value):
         if value and (value.tzinfo or value.second or value.microsecond):
