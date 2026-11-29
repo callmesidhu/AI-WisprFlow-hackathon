@@ -5,96 +5,203 @@ from .language import words
 from .sample import norm
 from .storage import scoped
 
-APPROVE = {norm(s) for s in ["yes save it","yes save","save it","confirm and save","അതെ സേവ് ചെയ്യൂ","അതെ സേവ് ചെയ്യുക","हाँ सहेजें","हाँ सेव करो","അതെ സേവ് ചെയ്യു"]}
-CANCEL = {norm(s) for s in ["cancel","don't save","discard it","റദ്ദാക്കൂ","റദ്ദാക്കുക","रद्द करें"]}
+APPROVE = {
+    norm(s)
+    for s in [
+        "yes save it",
+        "yes save",
+        "save it",
+        "confirm and save",
+        "അതെ സേവ് ചെയ്യൂ",
+        "അതെ സേവ് ചെയ്യുക",
+        "हाँ सहेजें",
+        "हाँ सेव करो",
+        "അതെ സേവ് ചെയ്യു",
+    ]
+}
+CANCEL = {
+    norm(s) for s in ["cancel", "don't save", "discard it", "റദ്ദാക്കൂ", "റദ്ദാക്കുക", "रद्द करें"]
+}
+
 
 def new_session(db, worker, params):
     locale = params.preferred_locale
-    s = {"_id":uid(),"worker_id":worker,"mode":params.mode,"preferred_locale":locale,
-         "reply_locale":locale,"source_locale":locale,"state":"ready","revision":0,
-         "draft":None,"pending_action":None,"result":None,"turns":[], "recent_ids":[],
-         "reply":words(locale,"What would you like to record?", "ഇന്ന് എന്താണ് ചെയ്യേണ്ടത്?", "आज क्या दर्ज करना है?"),
-         "updated_at":now(),"expires_at":now()+SESSION_TTL}
+    s = {
+        "_id": uid(),
+        "worker_id": worker,
+        "mode": params.mode,
+        "preferred_locale": locale,
+        "reply_locale": locale,
+        "source_locale": locale,
+        "state": "ready",
+        "revision": 0,
+        "draft": None,
+        "pending_action": None,
+        "result": None,
+        "turns": [],
+        "recent_ids": [],
+        "reply": words(
+            locale,
+            "What would you like to record?",
+            "ഇന്ന് എന്താണ് ചെയ്യേണ്ടത്?",
+            "आज क्या दर्ज करना है?",
+        ),
+        "updated_at": now(),
+        "expires_at": now() + SESSION_TTL,
+    }
     db.sessions.insert_one(s)
     return s
 
-def change(db,s,changes,text=None,turn_id=None):
+
+def change(db, s, changes, text=None, turn_id=None):
     stamp = now()
     turns = list(s["turns"])
     if text:
-        turns.append({"role":"worker","text":text})
-    turns.append({"role":"assistant","text":changes["reply"]})
-    patch = {**changes,"turns":turns[-12:],"updated_at":stamp,"expires_at":stamp+SESSION_TTL,
-             "recent_ids":(s["recent_ids"]+([turn_id] if turn_id else []))[-12:]}
-    ok = db.sessions.update_one({"_id":s["_id"],"worker_id":s["worker_id"],"revision":s["revision"],"state":s["state"]},
-                                {"$set":patch,"$inc":{"revision":1}})
+        turns.append({"role": "worker", "text": text})
+    turns.append({"role": "assistant", "text": changes["reply"]})
+    patch = {
+        **changes,
+        "turns": turns[-12:],
+        "updated_at": stamp,
+        "expires_at": stamp + SESSION_TTL,
+        "recent_ids": (s["recent_ids"] + ([turn_id] if turn_id else []))[-12:],
+    }
+    ok = db.sessions.update_one(
+        {
+            "_id": s["_id"],
+            "worker_id": s["worker_id"],
+            "revision": s["revision"],
+            "state": s["state"],
+        },
+        {"$set": patch, "$inc": {"revision": 1}},
+    )
     if not ok.matched_count:
         raise stale()
-    return {**s,**patch,"revision":s["revision"]+1}
+    return {**s, **patch, "revision": s["revision"] + 1}
 
-def decide(db,s,revision,op,approve,text=None,turn_id=None):
+
+def decide(db, s, revision, op, approve, text=None, turn_id=None):
     pending = s.get("pending_action") or {}
     if approve and s.get("last_operation") == op and op:
         return s
-    if s["revision"] != revision or not op or pending.get("id") != op or pending.get("revision") != revision:
+    if (
+        s["revision"] != revision
+        or not op
+        or pending.get("id") != op
+        or pending.get("revision") != revision
+    ):
         raise stale()
     if s["state"] != "committing":
         if s["state"] != "awaiting_confirmation" or pending["expires_at"] <= now():
             raise stale()
         if not approve:
-            return discard(db,s,text,turn_id)
-        lock = db.sessions.update_one({"_id":s["_id"],"worker_id":s["worker_id"],"revision":revision,"state":"awaiting_confirmation"},
-                                     {"$set":{"state":"committing"}})
+            return discard(db, s, text, turn_id)
+        lock = db.sessions.update_one(
+            {
+                "_id": s["_id"],
+                "worker_id": s["worker_id"],
+                "revision": revision,
+                "state": "awaiting_confirmation",
+            },
+            {"$set": {"state": "committing"}},
+        )
         if not lock.matched_count:
-            return decide_after_race(db,s,op,revision)
-        s = {**s,"state":"committing"}
+            return decide_after_race(db, s, op, revision)
+        s = {**s, "state": "committing"}
     elif not approve:
         raise stale()
     try:
-        row = commit_record(db,s)
+        row = commit_record(db, s)
     except Problem:
-        change(db,s,{"state":"needs_clarification","pending_action":None,"draft":None,
-                     "reply":"The reminder changed. Please request the change again."})
+        change(
+            db,
+            s,
+            {
+                "state": "needs_clarification",
+                "pending_action": None,
+                "draft": None,
+                "reply": "The reminder changed. Please request the change again.",
+            },
+        )
         raise
     locale = s["preferred_locale"]
-    result = {"record_id":row["_id"],"followup_id":(row.get("followup") or {}).get("id"),"kind":row["kind"]}
-    patch = {"state":"saved","pending_action":None,"draft":None,"result":result,
-             "active_household_id":row["household_id"],"last_operation":op,"reply_locale":locale,
-             "reply":words(locale,"Saved in your notebook.","പുസ്തകത്തിൽ രേഖപ്പെടുത്തി.","पुस्तिका में सहेजा गया।")}
+    result = {
+        "record_id": row["_id"],
+        "followup_id": (row.get("followup") or {}).get("id"),
+        "kind": row["kind"],
+    }
+    patch = {
+        "state": "saved",
+        "pending_action": None,
+        "draft": None,
+        "result": result,
+        "active_household_id": row["household_id"],
+        "last_operation": op,
+        "reply_locale": locale,
+        "reply": words(
+            locale,
+            "Saved in your notebook.",
+            "പുസ്തകത്തിൽ രേഖപ്പെടുത്തി.",
+            "पुस्तिका में सहेजा गया।",
+        ),
+    }
     if row["kind"] == "record_visit":
         patch["active_report_id"] = row["_id"]
     try:
-        return change(db,s,patch,text,turn_id)
+        return change(db, s, patch, text, turn_id)
     except Problem:
-        current = scoped(db.sessions,s["worker_id"],s["_id"])
+        current = scoped(db.sessions, s["worker_id"], s["_id"])
         if current.get("last_operation") == op:
             return current
         raise
 
-def decide_after_race(db,s,op,revision):
-    current = scoped(db.sessions,s["worker_id"],s["_id"])
+
+def decide_after_race(db, s, op, revision):
+    current = scoped(db.sessions, s["worker_id"], s["_id"])
     if current["state"] == "committing" or current.get("last_operation") == op:
-        return decide(db,current,revision,op,True)
+        return decide(db, current, revision, op, True)
     raise stale()
 
-def discard(db,s,text=None,turn_id=None):
+
+def discard(db, s, text=None, turn_id=None):
     if s["state"] == "committing":
         raise stale()
-    return change(db,s,{"state":"canceled","pending_action":None,"draft":None,"result":None,
-        "reply":words(s["preferred_locale"],"Draft discarded.","കരട് ഉപേക്ഷിച്ചു.","मसौदा रद्द किया गया।")},text,turn_id)
+    return change(
+        db,
+        s,
+        {
+            "state": "canceled",
+            "pending_action": None,
+            "draft": None,
+            "result": None,
+            "reply": words(
+                s["preferred_locale"],
+                "Draft discarded.",
+                "കരട് ഉപേക്ഷിച്ചു.",
+                "मसौदा रद्द किया गया।",
+            ),
+        },
+        text,
+        turn_id,
+    )
 
-def process(db,graph,s,turn):
+
+def process(db, graph, s, turn):
     if turn.client_turn_id in s["recent_ids"]:
         return s
     if norm(turn.text) in APPROVE:
-        return decide(db,s,turn.revision,turn.proposal_id,True,turn.text,turn.client_turn_id)
+        return decide(
+            db, s, turn.revision, turn.proposal_id, True, turn.text, turn.client_turn_id
+        )
     if turn.revision != s["revision"] or s["state"] == "committing":
         raise stale()
     if norm(turn.text) in CANCEL:
-        return discard(db,s,turn.text,turn.client_turn_id)
-    changes = graph.invoke({"session":s,"text":turn.text})["changes"]
-    changes.setdefault("reply_locale",s["preferred_locale"])
+        return discard(db, s, turn.text, turn.client_turn_id)
+    changes = graph.invoke({"session": s, "text": turn.text})["changes"]
+    changes.setdefault("reply_locale", s["preferred_locale"])
     changes["result"] = None
-    if not s.get("draft") or (changes.get("draft") or {}).get("kind") != (s.get("draft") or {}).get("kind"):
+    if not s.get("draft") or (changes.get("draft") or {}).get("kind") != (
+        s.get("draft") or {}
+    ).get("kind"):
         changes["source_locale"] = turn.input_locale
-    return change(db,s,changes,turn.text,turn.client_turn_id)
+    return change(db, s, changes, turn.text, turn.client_turn_id)

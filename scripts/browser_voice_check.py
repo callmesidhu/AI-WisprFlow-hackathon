@@ -1,4 +1,5 @@
 """Live Chrome/Sarvam integration with a virtual audio input. Never opens a physical microphone."""
+
 import argparse
 import pathlib
 import re
@@ -6,59 +7,98 @@ import wave
 from playwright.sync_api import sync_playwright, expect
 from browser_check import enable_semantics
 
+
 def main():
-    parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("audio_dir",type=pathlib.Path,help="Six generated WAVs from live_voice_check.py")
-    parser.add_argument("--url",default="http://localhost:3000")
-    args=parser.parse_args()
-    url=args.url
-    state=None
-    expected=["needs_clarification","awaiting_confirmation","awaiting_confirmation","saved","ready","ready"]
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "audio_dir",
+        type=pathlib.Path,
+        help="Six generated WAVs from live_voice_check.py",
+    )
+    parser.add_argument("--url", default="http://localhost:3000")
+    args = parser.parse_args()
+    url = args.url
+    state = None
+    expected = [
+        "needs_clarification",
+        "awaiting_confirmation",
+        "awaiting_confirmation",
+        "saved",
+        "ready",
+        "ready",
+    ]
     with sync_playwright() as p:
-        for i,goal in enumerate(expected,1):
-            audio=(args.audio_dir/f"turn-{i}.wav").resolve(strict=True)
-            with wave.open(str(audio)) as wav: duration=wav.getnframes()/wav.getframerate()
-            browser=p.chromium.launch(channel="chrome",args=["--use-fake-device-for-media-stream",
-                "--use-fake-ui-for-media-stream","--use-file-for-fake-audio-capture="+str(audio)+"%noloop"])
-            context=browser.new_context(storage_state=state,permissions=["microphone"],viewport={"width":1280,"height":900})
-            context.add_init_script("localStorage.setItem('asha.input','ml-IN');localStorage.setItem('asha.output','ml-IN');")
-            page=context.new_page()
+        for i, goal in enumerate(expected, 1):
+            audio = (args.audio_dir / f"turn-{i}.wav").resolve(strict=True)
+            with wave.open(str(audio)) as wav:
+                duration = wav.getnframes() / wav.getframerate()
+            browser = p.chromium.launch(
+                channel="chrome",
+                args=[
+                    "--use-fake-device-for-media-stream",
+                    "--use-fake-ui-for-media-stream",
+                    "--use-file-for-fake-audio-capture=" + str(audio) + "%noloop",
+                ],
+            )
+            context = browser.new_context(
+                storage_state=state,
+                permissions=["microphone"],
+                viewport={"width": 1280, "height": 900},
+            )
+            context.add_init_script(
+                "localStorage.setItem('asha.input','ml-IN');localStorage.setItem('asha.output','ml-IN');"
+            )
+            page = context.new_page()
             page.goto(url)
             enable_semantics(page)
-            if i==1:
-                page.get_by_role("button",name=re.compile("Talk to AshaSathi")).click()
+            if i == 1:
+                page.get_by_role("button", name=re.compile("Talk to AshaSathi")).click()
                 page.wait_for_url(re.compile(r".*/conversation/[a-f0-9]{32}"))
-                url=page.url
-            record=page.get_by_role("button",name="Record a turn",exact=True)
+                url = page.url
+            record = page.get_by_role("button", name="Record a turn", exact=True)
             record.click()
-            stop=page.get_by_role("button",name="Stop recording",exact=True)
+            stop = page.get_by_role("button", name="Stop recording", exact=True)
             expect(stop).to_be_enabled()
-            page.wait_for_timeout(int((duration+0.35)*1000))
-            with page.expect_response(lambda r:r.url.endswith("/turns"),timeout=90000) as response:
+            page.wait_for_timeout(int((duration + 0.35) * 1000))
+            with page.expect_response(
+                lambda r: r.url.endswith("/turns"), timeout=90000
+            ) as response:
                 stop.click()
-            data=response.value.json()
-            print(i,data.get("state"),data.get("reply"),flush=True)
-            assert data.get("state")==goal,data
-            if i==1:
+            data = response.value.json()
+            print(i, data.get("state"), data.get("reply"), flush=True)
+            assert data.get("state") == goal, data
+            if i == 1:
                 from datetime import datetime
                 from zoneinfo import ZoneInfo
-                assert data["draft"]["visit_day"]==str(datetime.now(ZoneInfo("Asia/Kolkata")).date())
-            if i==3:assert data["draft"]["due_time"].startswith("10:00")
-            if i==4:
-                report_id=data["result"]["record_id"]
-                assert data["result"]["followup_id"]
-            if i==5:assert data["reply_locale"]=="hi-IN"
-            if i==6:
-                assert "Anjali" in data["reply"]
-                with page.expect_response(lambda r:r.url.endswith("/speech/synthesize")) as speech:
-                    page.get_by_role("button",name="Read aloud",exact=True).click()
-                assert speech.value.body().startswith(b"RIFF")
-                page.goto(args.url+"/reports/"+report_id)
-                enable_semantics(page)
-                expect(page.get_by_text("English source",exact=False).first).to_be_visible()
-            state=context.storage_state()
-            browser.close()
-    print("Verified six browser-captured virtual microphone turns, playback response and persistent report.")
 
-if __name__=="__main__":
+                assert data["draft"]["visit_day"] == str(
+                    datetime.now(ZoneInfo("Asia/Kolkata")).date()
+                )
+            if i == 3:
+                assert data["draft"]["due_time"].startswith("10:00")
+            if i == 4:
+                report_id = data["result"]["record_id"]
+                assert data["result"]["followup_id"]
+            if i == 5:
+                assert data["reply_locale"] == "hi-IN"
+            if i == 6:
+                assert "Anjali" in data["reply"]
+                with page.expect_response(
+                    lambda r: r.url.endswith("/speech/synthesize")
+                ) as speech:
+                    page.get_by_role("button", name="Read aloud", exact=True).click()
+                assert speech.value.body().startswith(b"RIFF")
+                page.goto(args.url + "/reports/" + report_id)
+                enable_semantics(page)
+                expect(
+                    page.get_by_text("English source", exact=False).first
+                ).to_be_visible()
+            state = context.storage_state()
+            browser.close()
+    print(
+        "Verified six browser-captured virtual microphone turns, playback response and persistent report."
+    )
+
+
+if __name__ == "__main__":
     main()

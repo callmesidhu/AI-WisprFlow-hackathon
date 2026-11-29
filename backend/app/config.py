@@ -10,8 +10,10 @@ MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017")
 DATABASE = os.getenv("MONGO_DB", "ashasathi")
 API_KEY = os.getenv("SARVAM_API_KEY", "").strip()
 
+
 def now():
     return datetime.now(UTC)
+
 
 def uid():
     return uuid4().hex

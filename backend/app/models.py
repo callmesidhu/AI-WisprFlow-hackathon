@@ -5,12 +5,15 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 Locale = Literal["en-IN", "ml-IN", "hi-IN"]
 Mode = Literal["live", "sample"]
 
+
 class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
 
 class ConversationIn(Strict):
     mode: Mode = "live"
     preferred_locale: Locale = "en-IN"
+
 
 class Turn(Strict):
     text: str = Field(min_length=1, max_length=2000)
@@ -20,24 +23,38 @@ class Turn(Strict):
     revision: int = Field(ge=0)
     proposal_id: str | None = None
 
+
 class Decision(Strict):
     revision: int = Field(ge=0)
     proposal_id: str = Field(min_length=1, max_length=80)
 
+
 class LocaleIn(Strict):
     locale: Locale
 
+
 class SpeechIn(LocaleIn):
     text: str = Field(min_length=1, max_length=2500)
+
 
 class Observation(Strict):
     text_en: str = Field(min_length=1, max_length=400)
     reported_by: Literal["family", "worker", "household", "unspecified"]
 
+
 class Extraction(Strict):
-    intent: Literal["record_visit", "update_draft", "list_followups", "get_visit_history",
-                    "create_followup", "reschedule_followup", "complete_followup",
-                    "translate_report", "read_report", "help"]
+    intent: Literal[
+        "record_visit",
+        "update_draft",
+        "list_followups",
+        "get_visit_history",
+        "create_followup",
+        "reschedule_followup",
+        "complete_followup",
+        "translate_report",
+        "read_report",
+        "help",
+    ]
     household: str | None = Field(None, max_length=80)
     area: str | None = Field(None, max_length=80)
     visit_day: date | None = None
