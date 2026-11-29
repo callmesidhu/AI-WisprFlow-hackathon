@@ -17,3 +17,5 @@ coverage/
 .scratch/
 tmp/
 node_modules/
+frontend/lib/l10n/strings*.dart
+.ruff_cache/
