@@ -14,6 +14,8 @@ final class PhoneMic {
     private Thread reader;
     private final ByteArrayOutputStream pcm=new ByteArrayOutputStream();
     private volatile boolean active;
+    private volatile double rms;
+    @JavascriptInterface public double level(){return active?rms:0;}
 
     PhoneMic(NotebookActivity activity){this.activity=activity;}
     @JavascriptInterface public void request(){activity.runOnUiThread(activity::requestPhoneMic);}
@@ -28,11 +30,18 @@ final class PhoneMic {
             if(recorder.getRecordingState()!=AudioRecord.RECORDSTATE_RECORDING){close();return false;}
             final AudioRecord source=recorder;
             active=true;
+            rms=0;
             reader=new Thread(()->{
                 byte[] chunk=new byte[3200];
                 while(active && pcm.size()<928000){
                     int count=source.read(chunk,0,chunk.length);
                     if(count<=0)break;
+                    double sum=0;
+                    for(int i=0;i+1<count;i+=2){
+                        int sample=(chunk[i+1]<<8)|(chunk[i]&255);
+                        sum+=(double)sample*sample;
+                    }
+                    rms=Math.sqrt(sum/Math.max(1,count/2))/32768;
                     pcm.write(chunk,0,count);
                 }
                 try {source.stop();} catch(IllegalStateException ignored){}
