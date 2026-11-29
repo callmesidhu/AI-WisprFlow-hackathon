@@ -19,3 +19,4 @@ tmp/
 node_modules/
 frontend/lib/l10n/strings*.dart
 .ruff_cache/
+*.apk.idsig
