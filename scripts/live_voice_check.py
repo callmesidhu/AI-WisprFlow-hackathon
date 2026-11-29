@@ -53,6 +53,7 @@ def main():
                 assert "Anjali" in s["reply"]
         record=client.get("/reports").json()[0]
         assert record["health_centre_visited"] is False
+        assert record["visit_day"]==client.get("/dashboard").json()["today"]
         assert "04:30:00" in record["followup"]["due_at_utc"]
         assert record["observations"][0]["reported_by"]=="family"
         print("Verified live bilingual report and reminder",record["_id"])

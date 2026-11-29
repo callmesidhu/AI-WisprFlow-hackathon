@@ -39,6 +39,10 @@ def main():
             data=response.value.json()
             print(i,data.get("state"),data.get("reply"),flush=True)
             assert data.get("state")==goal,data
+            if i==1:
+                from datetime import datetime
+                from zoneinfo import ZoneInfo
+                assert data["draft"]["visit_day"]==str(datetime.now(ZoneInfo("Asia/Kolkata")).date())
             if i==3:assert data["draft"]["due_time"].startswith("10:00")
             if i==4:
                 report_id=data["result"]["record_id"]
