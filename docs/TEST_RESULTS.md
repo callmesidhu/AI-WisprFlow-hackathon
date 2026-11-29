@@ -52,3 +52,11 @@ Chrome and live Sarvam processed six virtual-microphone Malayalam turns. Each tu
 In one live session, generated English, Hindi and Malayalam recordings were detected correctly and received replies in the matching language. Chrome clicked through all four tabs at 390 px and 1440 px, and again with reduced motion enabled at 390 px. Navigation stayed in place and no page errors occurred. The sample workflow, saved report reload, and reminder navigation passed. All 29 backend tests and six Flutter tests passed. Flutter analysis found no issues, and Docker reported all services healthy.
 
 The six-turn Malayalam browser workflow also passed with automatic language selection, spoken replies, the Hindi translation request, and the saved reminder lookup.
+
+## Conversation review and recovery — 30 November 2026
+
+Chrome at 390 × 844 passed the sample visit, showed the original 09:00 and corrected 10:00 before approval, recovered from a deliberately dropped response using the same turn ID, and opened the saved report and reminder. The existing APK opened the updated home screen in Android 16 WebView over the Wi-Fi address. Flutter analysis found no issues and all six Flutter tests passed. The physical handset, background-noise, and bilingual review checks require a human test.
+
+All 33 backend tests passed. The six-turn live API check accepted generated Malayalam audio, corrected the follow-up, saved the report, returned Hindi without the previously introduced gender, and retrieved the reminder. A separate 390 px browser check confirmed that Type instead pauses listening and focuses the text field.
+
+The six-turn virtual microphone browser check also passed. Recorded HTTP durations in that run were 0.33–0.52 seconds for transcription, 0.01–1.47 seconds for the text reply, and 0.80–5.21 seconds for reply audio. These figures exclude microphone capture and silence detection. Hindi retained the generic child wording, and the saved 10:00 reminder was retrieved by voice.
