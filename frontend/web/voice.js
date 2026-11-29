@@ -28,13 +28,18 @@
     if (epoch !== generation) { stream.getTracks().forEach(track => track.stop()); throw Error("Recording canceled."); }
     try {
       const context = new AudioContext({sampleRate:16000});
-      capture = {stream, context, blocks:[]};
+      capture = {stream, context, blocks:[], level:0, updated:0};
       await context.audioWorklet.addModule("/pcm-worklet.js");
       if (generation !== epoch) throw Error("Recording canceled.");
       const source = context.createMediaStreamSource(stream);
       const node = new AudioWorkletNode(context,"notebook-capture");
       node.port.onmessage = ({data}) => {
-        if (capture && epoch === generation && capture.blocks.length < 295) capture.blocks.push(data);
+        if (!capture || epoch !== generation || capture.blocks.length >= 295) return;
+        capture.blocks.push(data);
+        let energy = 0;
+        for (const value of data) energy += value * value;
+        capture.level = Math.sqrt(energy/data.length)/32768;
+        capture.updated = performance.now();
       };
       source.connect(node);
       node.connect(context.destination); // The processor emits silence.
@@ -82,6 +87,11 @@
       player.play().catch(end);
     });
   }
-  window.ashaVoice = {start,stop,closeCapture,play,silence};
+  function level() {
+    if (document.hidden) return -2;
+    if (window.AshaMic) return window.AshaMic.level ? window.AshaMic.level() : -1;
+    return capture && performance.now()-capture.updated < 350 ? capture.level : 0;
+  }
+  window.ashaVoice = {start,stop,closeCapture,play,silence,level};
   window.addEventListener("pagehide",() => {closeCapture(); silence();});
 })();

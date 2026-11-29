@@ -86,5 +86,11 @@
   "micError": "Microphone unavailable. Check permission or type your turn.",
   "reset": "Reset fictional notebook",
   "resetPrompt": "Delete this notebook’s fictional reports, drafts and reminders?",
-  "keep": "Keep notebook"
+  "keep": "Keep notebook",
+  "pauseVoice": "Pause conversation",
+  "autoHint": "Speak, then pause. Your turn sends automatically.",
+  "sendNow": "Finish turn now",
+  "noVoice": "No speech detected. Tap the microphone to try again.",
+  "openingMic": "Opening microphone…",
+  "typeInstead": "Type instead"
 }

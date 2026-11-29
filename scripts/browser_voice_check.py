@@ -3,7 +3,6 @@
 import argparse
 import pathlib
 import re
-import wave
 from playwright.sync_api import sync_playwright, expect
 from browser_check import enable_semantics
 
@@ -30,8 +29,6 @@ def main():
     with sync_playwright() as p:
         for i, goal in enumerate(expected, 1):
             audio = (args.audio_dir / f"turn-{i}.wav").resolve(strict=True)
-            with wave.open(str(audio)) as wav:
-                duration = wav.getnframes() / wav.getframerate()
             browser = p.chromium.launch(
                 channel="chrome",
                 args=[
@@ -56,14 +53,19 @@ def main():
                 page.wait_for_url(re.compile(r".*/conversation/[a-f0-9]{32}"))
                 url = page.url
             record = page.get_by_role("button", name="Record a turn", exact=True)
-            record.click()
-            stop = page.get_by_role("button", name="Stop recording", exact=True)
-            expect(stop).to_be_enabled()
-            page.wait_for_timeout(int((duration + 0.35) * 1000))
             with page.expect_response(
+                lambda r: r.url.endswith("/speech/synthesize"), timeout=90000
+            ) as speech, page.expect_response(
                 lambda r: r.url.endswith("/turns"), timeout=90000
             ) as response:
-                stop.click()
+                record.click()
+                expect(page.get_by_role("button", name="Pause conversation", exact=True)).to_be_enabled()
+                # No second click. Real audio levels drive the automatic send.
+            assert speech.value.body().startswith(b"RIFF")
+            rearmed = page.get_by_role("button", name="Finish turn now", exact=True)
+            expect(rearmed).to_be_enabled(timeout=45000)
+            page.get_by_role("button", name="Pause conversation", exact=True).click()
+            expect(record).to_be_enabled()
             data = response.value.json()
             print(i, data.get("state"), data.get("reply"), flush=True)
             assert data.get("state") == goal, data
@@ -83,11 +85,6 @@ def main():
                 assert data["reply_locale"] == "hi-IN"
             if i == 6:
                 assert "Anjali" in data["reply"]
-                with page.expect_response(
-                    lambda r: r.url.endswith("/speech/synthesize")
-                ) as speech:
-                    page.get_by_role("button", name="Read aloud", exact=True).click()
-                assert speech.value.body().startswith(b"RIFF")
                 page.goto(args.url + "/reports/" + report_id)
                 enable_semantics(page)
                 expect(
@@ -96,7 +93,7 @@ def main():
             state = context.storage_state()
             browser.close()
     print(
-        "Verified six browser-captured virtual microphone turns, playback response and persistent report."
+        "Verified six automatically submitted virtual microphone turns, spoken playback, re-arming, pause and persistent report."
     )
 
 

@@ -28,6 +28,7 @@ class _Conversation extends State<Conversation> {
   Object? issue;
   bool starting = false, busy = false, recording = false, playing = false;
   int playback = 0;
+  bool handsFree = false, showKeyboard = false;
   String source = 'keyboard';
   late Notebook book;
   @override
@@ -85,7 +86,10 @@ class _Conversation extends State<Conversation> {
       final bytes = await book.api.speech(s['reply'], s['reply_locale']);
       if (mounted && epoch == playback) await playAudio(bytes);
     } catch (e) {
-      if (mounted && epoch == playback) fail(e);
+      if (mounted && epoch == playback) {
+        setState(() => handsFree = false);
+        fail(e);
+      }
     } finally {
       if (mounted && epoch == playback) setState(() => playing = false);
     }
@@ -94,7 +98,10 @@ class _Conversation extends State<Conversation> {
   void quiet() {
     playback++;
     stopPlayback();
-    setState(() => playing = false);
+    setState(() {
+      playing = false;
+      handsFree = false;
+    });
   }
 
   Future<void> run(String path, Json body) async {
@@ -114,7 +121,9 @@ class _Conversation extends State<Conversation> {
         field.clear();
         source = 'keyboard';
       });
-      if (book.preferences.aloud && book.live && data['mode'] == 'live') {
+      if ((handsFree || book.preferences.aloud) &&
+          book.live &&
+          data['mode'] == 'live') {
         if (recording) setState(() => recording = false);
         await speak();
       }
@@ -123,6 +132,7 @@ class _Conversation extends State<Conversation> {
         if (e is ApiError && e.status == 409) {
           await load();
         }
+        if (mounted) setState(() => handsFree = false);
         fail(e);
       }
     } finally {
@@ -167,6 +177,10 @@ class _Conversation extends State<Conversation> {
     final sample = s['mode'] == 'sample',
         quick = widget.quick && s['revision'] == 0;
     final canSend = !busy && !playing && !recording && (book.live || sample);
+    final showField = quick || sample || showKeyboard || issue != null;
+    final motion = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 180);
     final pending = s['pending_action'];
     final samples =
         (book.capabilities['sample_turns'][s['preferred_locale']] as List)
@@ -222,6 +236,8 @@ class _Conversation extends State<Conversation> {
                             ? t.speaking
                             : busy
                             ? t.thinking
+                            : recording
+                            ? t.listening
                             : status(s['state']),
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
@@ -230,9 +246,13 @@ class _Conversation extends State<Conversation> {
                 ],
               ),
               const SizedBox(height: 12),
-              SelectableText(
-                s['reply'],
-                style: const TextStyle(fontSize: 18, height: 1.55),
+              AnimatedSize(
+                duration: motion,
+                alignment: Alignment.topLeft,
+                child: SelectableText(
+                  s['reply'],
+                  style: const TextStyle(fontSize: 18, height: 1.55),
+                ),
               ),
               if (book.live && !sample)
                 TextButton.icon(
@@ -275,6 +295,11 @@ class _Conversation extends State<Conversation> {
         if (!sample)
           VoiceControl(
             enabled: book.live && !busy && !playing,
+            autoSend: !quick,
+            handsFree: handsFree,
+            onHandsFree: (value) {
+              if (mounted) setState(() => handsFree = value);
+            },
             onError: fail,
             onActive: (v) {
               if (mounted) setState(() => recording = v);
@@ -309,27 +334,37 @@ class _Conversation extends State<Conversation> {
             ),
           ),
         const SizedBox(height: 16),
-        TextField(
-          controller: field,
-          minLines: 2,
-          maxLines: 6,
-          maxLength: 2000,
-          enabled: !busy && !recording,
-          onChanged: (_) => source = 'keyboard',
-          decoration: InputDecoration(
-            labelText: quick ? t.note : t.input,
-            alignLabelWithHint: true,
+        if (!showField)
+          TextButton.icon(
+            onPressed: busy || playing || recording
+                ? null
+                : () => setState(() => showKeyboard = true),
+            icon: const Icon(Icons.keyboard_outlined),
+            label: Text(t.typeInstead),
           ),
-        ),
+        if (showField)
+          TextField(
+            controller: field,
+            minLines: 2,
+            maxLines: 6,
+            maxLength: 2000,
+            enabled: !busy && !recording && !playing,
+            onChanged: (_) => source = 'keyboard',
+            decoration: InputDecoration(
+              labelText: quick ? t.note : t.input,
+              alignLabelWithHint: true,
+            ),
+          ),
         if (quick) Text(t.dictation, style: small),
-        Align(
-          alignment: Alignment.centerRight,
-          child: FilledButton.icon(
-            onPressed: canSend ? () => send() : null,
-            icon: const Icon(Icons.arrow_upward),
-            label: Text(t.send),
+        if (showField)
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton.icon(
+              onPressed: canSend ? () => send() : null,
+              icon: const Icon(Icons.arrow_upward),
+              label: Text(t.send),
+            ),
           ),
-        ),
         if (issue != null) ...[
           const SizedBox(height: 12),
           Trouble(issue!, retry: load),
