@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
+
 from pydantic import ValidationError
+
 from .calendar import today
 from .errors import Problem
 from .models import Extraction

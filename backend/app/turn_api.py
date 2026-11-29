@@ -1,10 +1,11 @@
 from fastapi import APIRouter, Depends
+
 from .access import worker
+from .config import now
 from .conversations import decide, new_session, process
 from .graph import compile_graph
-from .models import ConversationIn, Turn, Decision
-from .storage import db, scoped, public
-from .config import now
+from .models import ConversationIn, Decision, Turn
+from .storage import db, public, scoped
 from .views import ConversationView
 
 router = APIRouter(prefix="/conversations")

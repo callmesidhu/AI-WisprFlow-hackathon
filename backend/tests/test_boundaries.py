@@ -1,12 +1,13 @@
+import pytest
 from fastapi.testclient import TestClient
-from app.main import app
+
+from app.directory import issue_scope, worker_for
 from app.drafts import prepare
+from app.errors import Problem
+from app.main import app
 from app.models import Extraction
 from app.storage import db
-from app.directory import issue_scope, worker_for
 from app.voice import check_audio
-from app.errors import Problem
-import pytest
 
 
 def test_scopes_and_invalid_origin(api):

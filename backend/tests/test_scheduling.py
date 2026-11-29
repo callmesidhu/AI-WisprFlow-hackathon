@@ -1,15 +1,17 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+
 import pytest
+
 from app.calendar import today
-from app.conversations import new_session, process, decide
-from app.config import uid, now
+from app.config import now, uid
+from app.conversations import decide, new_session, process
 from app.directory import issue_scope, worker_for
 from app.errors import Problem
 from app.graph import compile_graph
 from app.models import ConversationIn, Extraction, Turn
-from app.storage import db
 from app.sample import EN_VISIT
+from app.storage import db
 
 
 def setup():

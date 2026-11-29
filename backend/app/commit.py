@@ -1,5 +1,6 @@
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
+
 from .calendar import local_timestamp
 from .config import now
 from .errors import stale

@@ -1,11 +1,13 @@
 import io
 import wave
+
 import httpx
 import pytest
+
+from app.clock_turn import clock_answer
 from app.errors import Problem
 from app.provider import Sarvam
 from app.voice import check_audio
-from app.clock_turn import clock_answer
 
 
 @pytest.mark.parametrize("status,expected", [(401, 502), (429, 429), (503, 502)])

@@ -1,5 +1,6 @@
-from hashlib import sha256
 import secrets
+from hashlib import sha256
+
 from .config import now, uid
 from .errors import Problem
 

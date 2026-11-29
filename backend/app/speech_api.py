@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, File, Form, Response, UploadFile
+
 from .access import worker
 from .errors import Problem
 from .models import Locale, SpeechIn
@@ -8,7 +9,10 @@ router = APIRouter(prefix="/speech", dependencies=[Depends(worker)])
 
 
 @router.post("/transcribe")
-def recognize(file: UploadFile = File(...), locale: Locale = Form(...)):
+def recognize(
+    file: UploadFile = File(...),  # noqa: B008 - FastAPI form declaration
+    locale: Locale = Form(...),  # noqa: B008 - FastAPI form declaration
+):
     if file.content_type not in {"audio/wav", "audio/x-wav"}:
         raise Problem(415, "UNSUPPORTED_AUDIO", "Use a WAV microphone capture.")
     data = file.file.read(MAX_BYTES + 1)

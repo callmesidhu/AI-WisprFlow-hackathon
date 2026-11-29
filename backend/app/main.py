@@ -1,9 +1,11 @@
 from contextlib import asynccontextmanager
 from urllib.parse import urlsplit
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pymongo.errors import PyMongoError
+
 from . import notebook_api, speech_api, turn_api
 from .catalog import capabilities
 from .config import uid

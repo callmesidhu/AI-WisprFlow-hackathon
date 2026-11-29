@@ -2,6 +2,7 @@ import base64
 import binascii
 import io
 import wave
+
 from .errors import Problem
 from .provider import provider
 

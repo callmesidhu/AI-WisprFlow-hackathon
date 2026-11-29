@@ -1,23 +1,24 @@
 """Recognize standalone clock answers; leave compound documentation to extraction."""
 
 import re
+
 from .models import Extraction
 
 NUMBERS = dict(
     zip(
-        "one two three four five six seven eight nine ten eleven twelve".split(),
+        ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"],
         range(1, 13),
     )
 )
 NUMBERS.update(
     dict(
         zip(
-            "ഒന്ന് രണ്ട് മൂന്ന് നാല് അഞ്ച് ആറ് ഏഴ് എട്ട് ഒമ്പത് പത്ത് പതിനൊന്ന് പന്ത്രണ്ട്".split(), range(1, 13)
+            ["ഒന്ന്", "രണ്ട്", "മൂന്ന്", "നാല്", "അഞ്ച്", "ആറ്", "ഏഴ്", "എട്ട്", "ഒമ്പത്", "പത്ത്", "പതിനൊന്ന്", "പന്ത്രണ്ട്"], range(1, 13)
         )
     )
 )
 NUMBERS.update(
-    dict(zip("एक दो तीन चार पाँच छह सात आठ नौ दस ग्यारह बारह".split(), range(1, 13)))
+    dict(zip(["एक", "दो", "तीन", "चार", "पाँच", "छह", "सात", "आठ", "नौ", "दस", "ग्यारह", "बारह"], range(1, 13)))
 )
 NUMBERS.update({"ഒൻപത്": 9, "ഒമ്പതു": 9, "പത്തു": 10})
 PARTS = {

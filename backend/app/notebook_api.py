@@ -1,14 +1,16 @@
 from datetime import date
 from typing import Literal
-from fastapi import APIRouter, Depends, Query, Response, Request
+
+from fastapi import APIRouter, Depends, Query, Request, Response
+
 from .access import worker
 from .calendar import day_window, followups, today
 from .config import now
 from .directory import issue_scope
 from .models import LocaleIn
-from .views import TranslationView
 from .review import report_text
 from .storage import db, public, scoped
+from .views import TranslationView
 
 router = APIRouter()
 

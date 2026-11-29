@@ -1,4 +1,5 @@
 from pymongo import MongoClient
+
 from . import config
 from .errors import missing
 

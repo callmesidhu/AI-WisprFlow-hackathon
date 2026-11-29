@@ -1,5 +1,5 @@
-from .provider import provider
 from .errors import Problem
+from .provider import provider
 from .sample import FEVER, ROUTINE
 
 

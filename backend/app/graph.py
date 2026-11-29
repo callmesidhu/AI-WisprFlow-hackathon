@@ -1,8 +1,10 @@
 from typing import TypedDict
+
 from langgraph.graph import END, START, StateGraph
+
+from .clock_turn import clock_answer
 from .config import PROPOSAL_TTL, now, uid
 from .drafts import prepare
-from .clock_turn import clock_answer
 from .inference import extract
 from .knowledge import answer
 from .language import words
