@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'components.dart';
 import 'design.dart';
 import 'notebook.dart';
+import 'routes.dart';
 import 'services/api.dart';
 
 class Entries extends StatefulWidget {
@@ -115,7 +116,7 @@ class _Entries extends State<Entries> {
                 title: Text(r['household_name'], style: title(20)),
                 subtitle: Text('${r['area']} · ${visitWhen(r)}'),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.go('/reports/${r['_id']}'),
+                onTap: () => context.go(AppPaths.report(r['_id'])),
               ),
             ),
         ],
@@ -153,7 +154,7 @@ class _Entries extends State<Entries> {
           ),
         const SizedBox(height: 16),
         OutlinedButton.icon(
-          onPressed: () => context.go('/conversation/new'),
+          onPressed: () => context.go(AppPaths.conversationNew),
           icon: const Icon(Icons.mic_none),
           label: Text(t.talk),
         ),

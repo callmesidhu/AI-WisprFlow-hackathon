@@ -21,20 +21,51 @@ abstract final class AshaColors {
 }
 
 const fallbacks = ['Noto Sans Malayalam', 'Noto Sans Devanagari'];
+
+@immutable
+class NotebookStatus extends ThemeExtension<NotebookStatus> {
+  const NotebookStatus({
+    this.confirmed = AshaColors.confirmedBg,
+    this.pending = AshaColors.pendingBg,
+  });
+  final Color confirmed, pending;
+  @override
+  NotebookStatus copyWith({Color? confirmed, Color? pending}) => NotebookStatus(
+    confirmed: confirmed ?? this.confirmed,
+    pending: pending ?? this.pending,
+  );
+  @override
+  NotebookStatus lerp(NotebookStatus? other, double t) => other == null
+      ? this
+      : NotebookStatus(
+          confirmed: Color.lerp(confirmed, other.confirmed, t)!,
+          pending: Color.lerp(pending, other.pending, t)!,
+        );
+}
+
 TextStyle title(double size, {Color color = AshaColors.ink}) => TextStyle(
-  fontFamily: 'Playfair Display',
+  // A heavier sans heading is easier to scan on small screens than the former
+  // thin display serif, while the warm palette keeps the editorial feel.
+  fontFamily: 'Inter',
   fontFamilyFallback: fallbacks,
   fontSize: size,
-  height: 1.2,
-  letterSpacing: -0.015 * size,
+  fontWeight: FontWeight.w700,
+  height: 1.18,
+  letterSpacing: -0.02 * size,
   color: color,
 );
 const mono = TextStyle(
   fontFamily: 'JetBrains Mono',
-  fontSize: 13,
+  fontSize: 14,
+  fontWeight: FontWeight.w600,
   color: AshaColors.muted,
 );
-const small = TextStyle(fontSize: 14, color: AshaColors.muted, height: 1.5);
+const small = TextStyle(
+  fontSize: 15,
+  fontWeight: FontWeight.w500,
+  color: AshaColors.muted,
+  height: 1.55,
+);
 
 extension Copy on BuildContext {
   Strings get t => Strings.of(this);
@@ -55,19 +86,62 @@ ThemeData notebookTheme() {
   final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
   return ThemeData(
     useMaterial3: true,
+    extensions: const [NotebookStatus()],
     fontFamily: 'Inter',
     fontFamilyFallback: fallbacks,
     colorScheme: scheme,
     scaffoldBackgroundColor: AshaColors.bg,
     dividerColor: AshaColors.hairline,
     textTheme: const TextTheme(
-      bodyMedium: TextStyle(fontSize: 16, height: 1.5),
-      bodyLarge: TextStyle(fontSize: 17, height: 1.5),
+      bodySmall: TextStyle(
+        fontSize: 15,
+        fontWeight: FontWeight.w500,
+        height: 1.55,
+      ),
+      bodyMedium: TextStyle(
+        fontSize: 17,
+        fontWeight: FontWeight.w500,
+        height: 1.55,
+      ),
+      bodyLarge: TextStyle(
+        fontSize: 18,
+        fontWeight: FontWeight.w500,
+        height: 1.55,
+      ),
+      titleMedium: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+      labelSmall: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+      labelMedium: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+      labelLarge: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+    ),
+    listTileTheme: const ListTileThemeData(
+      titleTextStyle: TextStyle(
+        fontSize: 17,
+        fontWeight: FontWeight.w600,
+        color: AshaColors.ink,
+      ),
+      subtitleTextStyle: TextStyle(
+        fontSize: 15,
+        fontWeight: FontWeight.w500,
+        height: 1.5,
+        color: AshaColors.muted,
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        minimumSize: const Size(48, 48),
+        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+      ),
+    ),
+    navigationBarTheme: const NavigationBarThemeData(
+      labelTextStyle: WidgetStatePropertyAll(
+        TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+      ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size(48, 48),
         shape: shape,
+        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
@@ -86,6 +160,12 @@ ThemeData notebookTheme() {
         borderRadius: BorderRadius.circular(12),
         borderSide: const BorderSide(color: AshaColors.hairline),
       ),
+      labelStyle: const TextStyle(
+        fontSize: 16,
+        fontWeight: FontWeight.w500,
+        color: AshaColors.muted,
+      ),
+      hintStyle: const TextStyle(fontSize: 16, color: AshaColors.muted),
     ),
   );
 }

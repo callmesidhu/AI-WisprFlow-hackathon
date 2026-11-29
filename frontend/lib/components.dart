@@ -6,8 +6,10 @@ String ist(String value) => DateFormat('d MMM yyyy · HH:mm').format(
   DateTime.parse(value).toUtc().add(const Duration(hours: 5, minutes: 30)),
 );
 
-String visitWhen(Map<String,dynamic> record) => record['visit_time_precision']=='minute'
-    ? '${ist(record['visit_at'])} IST' : record['visit_day'] as String;
+String visitWhen(Map<String, dynamic> record) =>
+    record['visit_time_precision'] == 'minute'
+    ? '${ist(record['visit_at'])} IST'
+    : record['visit_day'] as String;
 
 class Sheet extends StatelessWidget {
   const Sheet({

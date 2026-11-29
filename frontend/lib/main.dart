@@ -5,14 +5,51 @@ import 'components.dart';
 import 'conversation.dart';
 import 'design.dart';
 import 'home.dart';
+import 'landing.dart';
 import 'l10n/strings.dart';
 import 'lists.dart';
 import 'notebook.dart';
 import 'preferences.dart';
 import 'report.dart';
+import 'routes.dart';
 import 'services/api.dart';
 import 'settings.dart';
 import 'shell.dart';
+
+Page<void> _fadeFromTopPage(
+  BuildContext context,
+  GoRouterState state,
+  Widget child,
+) {
+  final reducedMotion = MediaQuery.disableAnimationsOf(context);
+  return CustomTransitionPage<void>(
+    key: state.pageKey,
+    child: child,
+    transitionDuration: reducedMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 360),
+    reverseTransitionDuration: reducedMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 240),
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      final eased = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      );
+      return FadeTransition(
+        opacity: eased,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, -0.035),
+            end: Offset.zero,
+          ).animate(eased),
+          child: child,
+        ),
+      );
+    },
+  );
+}
 
 void main() {
   usePathUrlStrategy();
@@ -39,47 +76,83 @@ class _AshaSathi extends State<AshaSathi> {
     super.initState();
     boot = open();
     router = GoRouter(
+      errorBuilder: (context, state) => const RouteNotFound(),
       routes: [
+        GoRoute(
+          path: AppPaths.landing,
+          pageBuilder: (context, state) =>
+              _fadeFromTopPage(context, state, const LandingPage()),
+        ),
         ShellRoute(
-          builder: (c, s, child) => Shell(path: s.uri.path, child: child),
+          pageBuilder: (context, state, child) => _fadeFromTopPage(
+            context,
+            state,
+            Shell(path: state.uri.toString(), child: child),
+          ),
           routes: [
-            GoRoute(path: '/', builder: (c, s) => const Home()),
-            GoRoute(path: '/settings', builder: (c, s) => const Settings()),
             GoRoute(
-              path: '/quick-report',
-              builder: (c, s) => const Conversation(
-                key: ValueKey('quick'),
-                id: 'new',
-                quick: true,
+              path: AppPaths.home,
+              pageBuilder: (context, state) =>
+                  _fadeFromTopPage(context, state, const Home()),
+            ),
+            GoRoute(
+              path: AppPaths.settings,
+              pageBuilder: (context, state) =>
+                  _fadeFromTopPage(context, state, const Settings()),
+            ),
+            GoRoute(
+              path: AppPaths.quickReport,
+              pageBuilder: (context, state) => _fadeFromTopPage(
+                context,
+                state,
+                const Conversation(
+                  key: ValueKey('quick'),
+                  id: 'new',
+                  quick: true,
+                ),
               ),
             ),
             GoRoute(
-              path: '/conversation/:id',
-              builder: (c, s) => Conversation(
-                key: ValueKey(s.uri.toString()),
-                id: s.pathParameters['id']!,
-                mode: s.uri.queryParameters['mode'] == 'sample'
-                    ? 'sample'
-                    : 'live',
-                quick: s.uri.queryParameters['entry'] == 'quick',
+              path: AppPaths.conversationPattern,
+              pageBuilder: (context, state) => _fadeFromTopPage(
+                context,
+                state,
+                Conversation(
+                  key: ValueKey(state.uri.toString()),
+                  id: state.pathParameters['id']!,
+                  mode: state.uri.queryParameters['mode'] == 'sample'
+                      ? 'sample'
+                      : 'live',
+                  quick: state.uri.queryParameters['entry'] == 'quick',
+                ),
               ),
             ),
             GoRoute(
-              path: '/reports',
-              builder: (c, s) =>
-                  const Entries(key: ValueKey('reports'), tasks: false),
-            ),
-            GoRoute(
-              path: '/reports/:id',
-              builder: (c, s) => Report(
-                key: ValueKey(s.pathParameters['id']),
-                id: s.pathParameters['id']!,
+              path: AppPaths.reports,
+              pageBuilder: (context, state) => _fadeFromTopPage(
+                context,
+                state,
+                const Entries(key: ValueKey('reports'), tasks: false),
               ),
             ),
             GoRoute(
-              path: '/follow-ups',
-              builder: (c, s) =>
-                  const Entries(key: ValueKey('tasks'), tasks: true),
+              path: '${AppPaths.reports}/:id',
+              pageBuilder: (context, state) => _fadeFromTopPage(
+                context,
+                state,
+                Report(
+                  key: ValueKey(state.pathParameters['id']),
+                  id: state.pathParameters['id']!,
+                ),
+              ),
+            ),
+            GoRoute(
+              path: AppPaths.followUps,
+              pageBuilder: (context, state) => _fadeFromTopPage(
+                context,
+                state,
+                const Entries(key: ValueKey('tasks'), tasks: true),
+              ),
             ),
           ],
         ),

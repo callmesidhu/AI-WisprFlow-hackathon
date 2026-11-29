@@ -4,6 +4,7 @@ import 'components.dart';
 import 'design.dart';
 import 'notebook.dart';
 import 'preferences.dart';
+import 'routes.dart';
 
 class LanguageField extends StatelessWidget {
   const LanguageField(this.label, this.value, this.change, {super.key});
@@ -81,18 +82,36 @@ class Settings extends StatelessWidget {
           icon: const Icon(Icons.restart_alt),
           label: Text(t.reset),
           onPressed: () async {
-            final confirmed = await showDialog<bool>(context:context,builder:(dialog)=>AlertDialog(
-              title:Text(t.reset),content:Text(t.resetPrompt),actions:[
-                TextButton(onPressed:()=>Navigator.pop(dialog,false),child:Text(t.keep)),
-                FilledButton(onPressed:()=>Navigator.pop(dialog,true),child:Text(t.reset))]));
-            if(confirmed!=true || !context.mounted)return;
-            try{
+            final confirmed = await showDialog<bool>(
+              context: context,
+              builder: (dialog) => AlertDialog(
+                title: Text(t.reset),
+                content: Text(t.resetPrompt),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(dialog, false),
+                    child: Text(t.keep),
+                  ),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(dialog, true),
+                    child: Text(t.reset),
+                  ),
+                ],
+              ),
+            );
+            if (confirmed != true || !context.mounted) return;
+            try {
               await book.api.post('/demo/reset');
-              if(context.mounted)context.go('/');
-            }catch(e){
-              if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(e.toString())));
+              if (context.mounted) context.go(AppPaths.home);
+            } catch (e) {
+              if (context.mounted) {
+                ScaffoldMessenger.of(
+                  context,
+                ).showSnackBar(SnackBar(content: Text(e.toString())));
+              }
             }
-          }),
+          },
+        ),
       ],
     );
   }

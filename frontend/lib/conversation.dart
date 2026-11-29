@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'components.dart';
 import 'design.dart';
 import 'notebook.dart';
+import 'routes.dart';
 import 'services/api.dart';
 import 'services/audio.dart';
 import 'voice_control.dart';
@@ -58,7 +59,7 @@ class _Conversation extends State<Conversation> {
       if (!mounted) return;
       if (widget.id == 'new') {
         context.replace(
-          '/conversation/${data['_id']}${widget.quick ? '?entry=quick' : ''}',
+          '${AppPaths.conversation(data['_id'])}${widget.quick ? '?entry=quick' : ''}',
         );
       } else {
         setState(() {
@@ -190,7 +191,7 @@ class _Conversation extends State<Conversation> {
               children: [
                 Text(t.keyHelp),
                 TextButton(
-                  onPressed: () => context.go('/conversation/new?mode=sample'),
+                  onPressed: () => context.go(AppPaths.sampleConversation),
                   child: Text(t.sample),
                 ),
               ],
@@ -199,9 +200,13 @@ class _Conversation extends State<Conversation> {
           const SizedBox(height: 12),
         ],
         Sheet(
-          color: s['state'] == 'saved'
-              ? AshaColors.confirmedBg
-              : AshaColors.cream,
+          color: switch (s['state']) {
+            'saved' => Theme.of(context).extension<NotebookStatus>()!.confirmed,
+            'awaiting_confirmation' => Theme.of(
+              context,
+            ).extension<NotebookStatus>()!.pending,
+            _ => AshaColors.cream,
+          },
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -213,7 +218,11 @@ class _Conversation extends State<Conversation> {
                     child: Semantics(
                       liveRegion: true,
                       child: Text(
-                          playing ? t.speaking : busy ? t.thinking : status(s['state']),
+                        playing
+                            ? t.speaking
+                            : busy
+                            ? t.thinking
+                            : status(s['state']),
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                     ),
@@ -255,7 +264,7 @@ class _Conversation extends State<Conversation> {
               if (s['active_report_id'] != null)
                 TextButton.icon(
                   onPressed: () =>
-                      context.go('/reports/${s['active_report_id']}'),
+                      context.go(AppPaths.report(s['active_report_id'])),
                   icon: const Icon(Icons.menu_book_outlined),
                   label: Text(t.openReport),
                 ),
