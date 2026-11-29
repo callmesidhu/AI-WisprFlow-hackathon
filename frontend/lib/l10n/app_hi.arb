@@ -95,5 +95,15 @@
   "typeInstead": "लिखकर बताएं",
   "detectLanguage": "अपने आप पहचानें",
   "matchLanguage": "बोली गई भाषा में",
-  "heardLanguage": "पहचानी भाषा"
+  "heardLanguage": "पहचानी भाषा",
+  "reviewHousehold": "परिवार",
+  "reviewVisit": "मुलाकात की तारीख",
+  "reviewFollowup": "अनुवर्ती मुलाकात",
+  "reviewAction": "प्रस्तावित कार्रवाई",
+  "updatedField": "बदला गया",
+  "previousValue": "पहले",
+  "preparingAudio": "आवाज़ तैयार हो रही है…",
+  "yourTurn": "आप",
+  "assistantName": "आशासाथी",
+  "correctionHint": "सुधार बोलें या नीचे लिखें।"
 }

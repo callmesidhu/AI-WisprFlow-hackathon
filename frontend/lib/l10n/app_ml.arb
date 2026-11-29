@@ -95,5 +95,15 @@
   "typeInstead": "പകരം ടൈപ്പ് ചെയ്യൂ",
   "detectLanguage": "സ്വയം തിരിച്ചറിയുക",
   "matchLanguage": "സംസാരിക്കുന്ന ഭാഷയിൽ",
-  "heardLanguage": "കേട്ട ഭാഷ"
+  "heardLanguage": "കേട്ട ഭാഷ",
+  "reviewHousehold": "വീട്",
+  "reviewVisit": "സന്ദർശന തീയതി",
+  "reviewFollowup": "തുടർസന്ദർശനം",
+  "reviewAction": "നിർദ്ദേശിച്ച നടപടി",
+  "updatedField": "മാറ്റിയത്",
+  "previousValue": "മുമ്പ്",
+  "preparingAudio": "ശബ്ദം തയ്യാറാക്കുന്നു…",
+  "yourTurn": "നിങ്ങൾ",
+  "assistantName": "ആശാസാഥി",
+  "correctionHint": "തിരുത്തൽ പറയുകയോ താഴെ ടൈപ്പ് ചെയ്യുകയോ ചെയ്യൂ."
 }

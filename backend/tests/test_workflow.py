@@ -1,7 +1,6 @@
 from uuid import uuid4
 
 import pytest
-
 from app.sample import SAMPLES
 
 BASE = "/api/v1"
@@ -37,10 +36,18 @@ def test_full_journey(api, locale):
     assert s["state"] == "awaiting_confirmation"
     s = turn(api, s, phrases[2]).json()
     assert s["draft"]["due_time"].startswith("10:00")
+    followup = next(field for field in s["review_fields"] if field["key"] == "followup")
+    assert followup["changed"] and "09:00 IST" in followup["previous"]
+    assert "10:00 IST" in followup["value"]
+    assert (
+        api.get(f"{BASE}/conversations/{s['_id']}").json()["review_fields"]
+        == s["review_fields"]
+    )
     assert turn(api, old, phrases[3]).status_code == 409
     assert not api.get(BASE + "/reports").json()
     saved = turn(api, s, phrases[3]).json()
     assert saved["state"] == "saved"
+    assert not saved["review_fields"]
     assert turn(api, s, phrases[3]).json()["result"] == saved["result"]
     assert len(api.get(BASE + "/reports").json()) == 1
     path = BASE + "/reports/" + saved["result"]["record_id"]

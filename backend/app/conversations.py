@@ -59,6 +59,8 @@ def change(db, s, changes, text=None, turn_id=None):
     if text:
         turns.append({"role": "worker", "text": text})
     turns.append({"role": "assistant", "text": changes["reply"]})
+    if changes.get("pending_action") is None:
+        changes = {**changes, "review_fields": [], "review_prompt": None}
     patch = {
         **changes,
         "turns": turns[-12:],

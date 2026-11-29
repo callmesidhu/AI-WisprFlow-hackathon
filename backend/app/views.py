@@ -24,6 +24,13 @@ class SavedAction(BaseModel):
     kind: str
 
 
+class ReviewField(BaseModel):
+    key: Literal["household", "visit", "observations", "action", "followup"]
+    value: str
+    changed: bool
+    previous: str | None = None
+
+
 class ConversationView(BaseModel):
     id: str = Field(alias="_id")
     mode: Mode
@@ -44,6 +51,8 @@ class ConversationView(BaseModel):
     result: SavedAction | None
     turns: list[ReplyTurn]
     reply: str
+    review_fields: list[ReviewField] = Field(default_factory=list)
+    review_prompt: str | None = None
     active_report_id: str | None = None
     expires_at: datetime
 

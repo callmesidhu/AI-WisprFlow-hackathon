@@ -9,6 +9,7 @@ import 'routes.dart';
 import 'services/api.dart';
 import 'services/audio.dart';
 import 'voice_control.dart';
+import 'conversation_messages.dart';
 
 class Conversation extends StatefulWidget {
   const Conversation({
@@ -27,6 +28,11 @@ class _Conversation extends State<Conversation> {
   final field = TextEditingController();
   Json? session;
   Object? issue;
+  VoidCallback? retry;
+  final latestTurn = GlobalKey();
+  final voice = GlobalKey<VoiceControlState>();
+  String micPhase = 'idle';
+  bool preparingAudio = false;
   bool starting = false, busy = false, recording = false, playing = false;
   int playback = 0;
   bool handsFree = false, showKeyboard = false;
@@ -77,25 +83,56 @@ class _Conversation extends State<Conversation> {
     }
   }
 
-  void fail(Object e) {
-    if (mounted) setState(() => issue = e);
+  void fail(Object error, {VoidCallback? retryAction}) {
+    if (!mounted) return;
+    setState(() {
+      issue = error;
+      retry = retryAction;
+    });
+  }
+
+  void revealLatest() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final turn = latestTurn.currentContext;
+      if (!mounted || turn == null) return;
+      Scrollable.ensureVisible(
+        turn,
+        alignment: .08,
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 240),
+        curve: Curves.easeOut,
+      );
+    });
   }
 
   Future<void> speak() async {
     final s = session;
     if (s == null || recording || !book.live) return;
     final epoch = ++playback;
-    setState(() => playing = true);
+    setState(() {
+      playing = true;
+      preparingAudio = true;
+      issue = null;
+    });
     try {
       final bytes = await book.api.speech(s['reply'], s['reply_locale']);
-      if (mounted && epoch == playback) await playAudio(bytes);
+      if (mounted && epoch == playback) {
+        setState(() => preparingAudio = false);
+        await playAudio(bytes);
+      }
     } catch (e) {
       if (mounted && epoch == playback) {
         setState(() => handsFree = false);
-        fail(e);
+        fail(e, retryAction: speak);
       }
     } finally {
-      if (mounted && epoch == playback) setState(() => playing = false);
+      if (mounted && epoch == playback) {
+        setState(() {
+          playing = false;
+          preparingAudio = false;
+        });
+      }
     }
   }
 
@@ -104,6 +141,7 @@ class _Conversation extends State<Conversation> {
     stopPlayback();
     setState(() {
       playing = false;
+      preparingAudio = false;
       handsFree = false;
     });
   }
@@ -125,6 +163,7 @@ class _Conversation extends State<Conversation> {
         field.clear();
         source = 'keyboard';
       });
+      revealLatest();
       if ((handsFree || book.preferences.aloud) &&
           book.live &&
           data['mode'] == 'live') {
@@ -137,7 +176,8 @@ class _Conversation extends State<Conversation> {
           await load();
         }
         if (mounted) setState(() => handsFree = false);
-        fail(e);
+        final canRetry = e is! ApiError || e.status >= 500 || e.status == 429;
+        fail(e, retryAction: canRetry ? () => run(path, body) : null);
       }
     } finally {
       if (mounted) setState(() => busy = false);
@@ -189,11 +229,28 @@ class _Conversation extends State<Conversation> {
     final sample = s['mode'] == 'sample',
         quick = widget.quick && s['revision'] == 0;
     final canSend = !busy && !playing && !recording && (book.live || sample);
+    final canInterrupt = !busy && !playing && micPhase != 'transcribing';
     final showField = quick || sample || showKeyboard || issue != null;
     final motion = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : const Duration(milliseconds: 180);
     final pending = s['pending_action'];
+    final turns = (s['turns'] as List).cast<Json>();
+    final previousTurns = turns.isEmpty
+        ? <Json>[]
+        : turns.sublist(0, turns.length - 1);
+    final reviewFields = (s['review_fields'] as List? ?? const []).cast<Json>();
+    final showReview = pending != null && reviewFields.isNotEmpty;
+    final activity = playing
+        ? (preparingAudio ? t.preparingAudio : t.speaking)
+        : busy
+        ? t.thinking
+        : switch (micPhase) {
+            'starting' => t.openingMic,
+            'listening' => t.listening,
+            'transcribing' => t.transcribing,
+            _ => status(s['state']),
+          };
     final samples =
         (book.capabilities['sample_turns'][s['preferred_locale']] as List)
             .cast<String>();
@@ -225,7 +282,20 @@ class _Conversation extends State<Conversation> {
           ),
           const SizedBox(height: 12),
         ],
+        if (previousTurns.length > 4)
+          ExpansionTile(
+            title: Text(t.history),
+            children: [
+              for (final turn in previousTurns.take(previousTurns.length - 4))
+                ConversationMessage(turn: turn),
+            ],
+          ),
+        for (final turn in previousTurns.skip(
+          previousTurns.length > 4 ? previousTurns.length - 4 : 0,
+        ))
+          ConversationMessage(turn: turn),
         Sheet(
+          key: latestTurn,
           color: switch (s['state']) {
             'saved' => Theme.of(context).extension<NotebookStatus>()!.confirmed,
             'awaiting_confirmation' => Theme.of(
@@ -244,13 +314,7 @@ class _Conversation extends State<Conversation> {
                     child: Semantics(
                       liveRegion: true,
                       child: Text(
-                        playing
-                            ? t.speaking
-                            : busy
-                            ? t.thinking
-                            : recording
-                            ? t.listening
-                            : status(s['state']),
+                        activity,
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                     ),
@@ -262,10 +326,16 @@ class _Conversation extends State<Conversation> {
                 duration: motion,
                 alignment: Alignment.topLeft,
                 child: SelectableText(
-                  s['reply'],
+                  showReview ? (s['review_prompt'] ?? s['reply']) : s['reply'],
                   style: const TextStyle(fontSize: 18, height: 1.55),
                 ),
               ),
+              if (showReview) ...[
+                const SizedBox(height: 12),
+                ReviewDetails(fields: reviewFields),
+                const SizedBox(height: 8),
+                if (!sample) Text(t.correctionHint, style: small),
+              ],
               if (book.live && !sample)
                 TextButton.icon(
                   onPressed: playing
@@ -281,16 +351,31 @@ class _Conversation extends State<Conversation> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    for (final action in ['confirm', 'cancel'])
-                      OutlinedButton(
-                        onPressed: canSend
-                            ? () => run(action, {
+                    FilledButton.icon(
+                      onPressed: canInterrupt
+                          ? () {
+                              voice.currentState?.pause();
+                              run('confirm', {
                                 'proposal_id': pending['id'],
                                 'revision': s['revision'],
-                              })
-                            : null,
-                        child: Text(action == 'confirm' ? t.approve : t.cancel),
-                      ),
+                              });
+                            }
+                          : null,
+                      icon: const Icon(Icons.check),
+                      label: Text(t.approve),
+                    ),
+                    TextButton(
+                      onPressed: canInterrupt
+                          ? () {
+                              voice.currentState?.pause();
+                              run('cancel', {
+                                'proposal_id': pending['id'],
+                                'revision': s['revision'],
+                              });
+                            }
+                          : null,
+                      child: Text(t.cancel),
+                    ),
                   ],
                 ),
               if (s['active_report_id'] != null)
@@ -306,6 +391,7 @@ class _Conversation extends State<Conversation> {
         const SizedBox(height: 16),
         if (!sample)
           VoiceControl(
+            key: voice,
             enabled: book.live && !busy && !playing,
             autoSend: !quick,
             handsFree: handsFree,
@@ -313,6 +399,14 @@ class _Conversation extends State<Conversation> {
               if (mounted) setState(() => handsFree = value);
             },
             onError: fail,
+            onPhase: (phase) {
+              if (mounted) {
+                setState(() {
+                  micPhase = phase;
+                  if (phase == 'starting') issue = null;
+                });
+              }
+            },
             onActive: (v) {
               if (mounted) setState(() => recording = v);
             },
@@ -349,9 +443,12 @@ class _Conversation extends State<Conversation> {
         const SizedBox(height: 16),
         if (!showField)
           TextButton.icon(
-            onPressed: busy || playing || recording
+            onPressed: !canInterrupt
                 ? null
-                : () => setState(() => showKeyboard = true),
+                : () {
+                    voice.currentState?.pause();
+                    setState(() => showKeyboard = true);
+                  },
             icon: const Icon(Icons.keyboard_outlined),
             label: Text(t.typeInstead),
           ),
@@ -361,6 +458,10 @@ class _Conversation extends State<Conversation> {
             minLines: 2,
             maxLines: 6,
             maxLength: 2000,
+            autofocus: showKeyboard && !quick && !sample,
+            onChanged: (_) {
+              if (retry != null) setState(() => retry = null);
+            },
             enabled: !busy && !recording && !playing,
             decoration: InputDecoration(
               labelText: quick ? t.note : t.input,
@@ -384,23 +485,8 @@ class _Conversation extends State<Conversation> {
           ),
         if (issue != null) ...[
           const SizedBox(height: 12),
-          Trouble(issue!, retry: load),
+          Trouble(issue!, retry: busy || playing || recording ? null : retry),
         ],
-        if ((s['turns'] as List).isNotEmpty)
-          ExpansionTile(
-            title: Text(t.history),
-            children: [
-              for (final turn in s['turns'])
-                ListTile(
-                  leading: Icon(
-                    turn['role'] == 'worker'
-                        ? Icons.person_outline
-                        : Icons.graphic_eq,
-                  ),
-                  title: SelectableText(turn['text']),
-                ),
-            ],
-          ),
       ],
     );
   }

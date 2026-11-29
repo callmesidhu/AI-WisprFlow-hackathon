@@ -56,7 +56,11 @@ def compile_graph(db):
                     "reply": issue,
                 }
             }
-        summary = review(draft, locale, session["mode"])
+        previous = (
+            session.get("draft") if s["extraction"].intent == "update_draft" else None
+        )
+        fields = review(draft, locale, session["mode"], previous)
+        summary = "\n".join(field["value"] for field in fields)
         pending = {
             "id": uid(),
             "kind": draft["kind"],
@@ -74,6 +78,8 @@ def compile_graph(db):
                 "draft": draft,
                 "state": "awaiting_confirmation",
                 "pending_action": pending,
+                "review_fields": fields,
+                "review_prompt": prompt,
                 "reply": summary + "\n" + prompt,
             }
         }

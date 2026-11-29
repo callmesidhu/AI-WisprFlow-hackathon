@@ -95,5 +95,15 @@
   "typeInstead": "Type instead",
   "detectLanguage": "Detect automatically",
   "matchLanguage": "Match spoken language",
-  "heardLanguage": "Heard"
+  "heardLanguage": "Heard",
+  "reviewHousehold": "Household",
+  "reviewVisit": "Visit date",
+  "reviewFollowup": "Follow-up",
+  "reviewAction": "Proposed action",
+  "updatedField": "Updated",
+  "previousValue": "Previously",
+  "preparingAudio": "Preparing audio…",
+  "yourTurn": "Your turn",
+  "assistantName": "AshaSathi",
+  "correctionHint": "Speak your correction or type it below."
 }

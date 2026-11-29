@@ -14,17 +14,19 @@ class VoiceControl extends StatefulWidget {
     required this.onText,
     required this.onError,
     required this.onActive,
+    required this.onPhase,
   });
   final bool enabled, handsFree, autoSend;
   final ValueChanged<bool> onHandsFree;
   final Future<void> Function(String text, String locale) onText;
   final void Function(Object) onError;
   final ValueChanged<bool> onActive;
+  final ValueChanged<String> onPhase;
   @override
-  State<VoiceControl> createState() => _VoiceControl();
+  State<VoiceControl> createState() => VoiceControlState();
 }
 
-class _VoiceControl extends State<VoiceControl> {
+class VoiceControlState extends State<VoiceControl> {
   String phase = 'idle';
   Timer? timer, meter;
   double level = 0;
@@ -38,6 +40,7 @@ class _VoiceControl extends State<VoiceControl> {
       meter?.cancel();
       closeMicrophone();
       setState(() => phase = 'idle');
+      widget.onPhase('idle');
       widget.onActive(false);
     }
   }
@@ -80,6 +83,7 @@ class _VoiceControl extends State<VoiceControl> {
       timer?.cancel();
       meter?.cancel();
       setState(() => phase = 'transcribing');
+      widget.onPhase('transcribing');
       try {
         final audio = finishMicrophone();
         final transcript = await book.api.transcribe(
@@ -95,6 +99,7 @@ class _VoiceControl extends State<VoiceControl> {
       } finally {
         if (mounted) {
           setState(() => phase = 'idle');
+          widget.onPhase('idle');
           widget.onActive(false);
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted &&
@@ -110,6 +115,7 @@ class _VoiceControl extends State<VoiceControl> {
     }
     final attempt = ++generation;
     setState(() => phase = 'starting');
+    widget.onPhase('starting');
     widget.onActive(true);
     try {
       await startMicrophone();
@@ -120,11 +126,13 @@ class _VoiceControl extends State<VoiceControl> {
         voiced = quietTicks = ticks = 0;
       });
       meter = Timer.periodic(const Duration(milliseconds: 100), monitor);
+      widget.onPhase('listening');
       timer = Timer(const Duration(seconds: 28), toggle);
     } catch (e) {
       if (mounted && attempt == generation) {
         widget.onHandsFree(false);
         setState(() => phase = 'idle');
+        widget.onPhase('idle');
         widget.onActive(false);
         widget.onError(t.micError);
       }
