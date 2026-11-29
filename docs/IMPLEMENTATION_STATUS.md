@@ -48,3 +48,5 @@ Updated 29 November 2026 after repository and Compose verification.
 The final Android installer uses native AudioRecord behind the same Flutter record/stop controls. Android recording and empty-turn recovery were verified in the emulator.
 
 30 November follow-up: live conversations now detect the end of a turn from microphone input, send automatically, and listen again after the spoken reply. The live level indicator and reply size animate with reduced-motion support. Quick Report keeps editable transcripts, and live conversation offers Type instead and Pause conversation. The revised APK exposes native microphone levels. Full six-turn automatic Chrome integration passed.
+
+30 November follow-up: microphone language defaults to automatic detection per turn for English, Malayalam and Hindi. Replies follow the detected language unless a fixed reply language is selected or the worker explicitly requests a translation. The interface language stays independent. Tab content fades in while the header and navigation stay fixed, with transitions disabled when reduced motion is requested.

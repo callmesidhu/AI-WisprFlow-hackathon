@@ -46,3 +46,9 @@ Android capture refinement: WebView microphone acquisition failed in the emulato
 ## Automatic voice turns — 30 November 2026
 
 Chrome and live Sarvam processed six virtual-microphone Malayalam turns. Each turn sent after silence without a second click, returned spoken audio, reopened the microphone after playback, and stopped listening on Pause. The test confirmed the 9 to 10 AM correction, saved report, Hindi reply, and persisted follow-up retrieval. It reused the saved conversation across page loads. Browser sample, Quick Report and typed fallback checks passed. The fallback was checked at 390 px with reduced motion enabled. Flutter analysis and all six Flutter tests passed. Docker reported all three services healthy after rebuilding. The revised signed APK installed and rendered on the Android emulator with microphone permission granted. A human speech run on a physical Android handset remains to be verified.
+
+## Automatic language and tab transitions — 30 November 2026
+
+In one live session, generated English, Hindi and Malayalam recordings were detected correctly and received replies in the matching language. Chrome clicked through all four tabs at 390 px and 1440 px, and again with reduced motion enabled at 390 px. Navigation stayed in place and no page errors occurred. The sample workflow, saved report reload, and reminder navigation passed. All 29 backend tests and six Flutter tests passed. Flutter analysis found no issues, and Docker reported all services healthy.
+
+The six-turn Malayalam browser workflow also passed with automatic language selection, spoken replies, the Hindi translation request, and the saved reminder lookup.
