@@ -2,6 +2,7 @@ from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
 from .config import PROPOSAL_TTL, now, uid
 from .drafts import prepare
+from .clock_turn import clock_answer
 from .inference import extract
 from .knowledge import answer
 from .language import words
@@ -24,6 +25,8 @@ def compile_graph(db):
             return {"session":session, "extraction":Extraction(intent="update_draft")}
         if session["mode"] == "sample":
             fields = sample_extract(text)
+        elif clock := clock_answer(text, session.get("draft")):
+            fields = clock
         else:
             directory = list(db.households.find({"worker_id":session["worker_id"]}, {"_id":0,"worker_id":0}))
             fields = extract(text, session, directory)
