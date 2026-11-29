@@ -109,7 +109,7 @@ class _AshaSathi extends State<AshaSathi> {
       builder: (context, child) => FutureBuilder<Json>(
         future: boot,
         builder: (context, s) {
-          if (s.hasError)
+          if (s.hasError) {
             return Scaffold(
               body: Center(
                 child: ConstrainedBox(
@@ -121,10 +121,12 @@ class _AshaSathi extends State<AshaSathi> {
                 ),
               ),
             );
-          if (!s.hasData)
+          }
+          if (!s.hasData) {
             return const Scaffold(
               body: Center(child: CircularProgressIndicator()),
             );
+          }
           return Notebook(
             api: api,
             preferences: prefs,

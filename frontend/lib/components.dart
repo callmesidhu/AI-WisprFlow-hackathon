@@ -86,8 +86,9 @@ class FuturePanel<T> extends StatelessWidget {
   Widget build(BuildContext context) => FutureBuilder<T>(
     future: future,
     builder: (c, s) {
-      if (s.connectionState != ConnectionState.done)
+      if (s.connectionState != ConnectionState.done) {
         return const LinearProgressIndicator(minHeight: 2);
+      }
       if (s.hasError) return Trouble(s.error!, retry: retry);
       return builder(s.data as T);
     },

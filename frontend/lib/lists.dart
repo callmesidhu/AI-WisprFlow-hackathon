@@ -50,11 +50,12 @@ class _Entries extends State<Entries> {
                 '$path?limit=30&offset=${rows.length}${widget.tasks ? '' : '&$filter=${Uri.encodeQueryComponent(query)}'}',
               )
               as List;
-      if (mounted && id == epoch)
+      if (mounted && id == epoch) {
         setState(() {
           rows = [...rows, ...result.cast<Json>()];
           more = result.length == 30;
         });
+      }
     } catch (e) {
       if (mounted && id == epoch) setState(() => error = e);
     } finally {

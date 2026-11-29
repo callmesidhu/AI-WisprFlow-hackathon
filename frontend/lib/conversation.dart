@@ -158,10 +158,11 @@ class _Conversation extends State<Conversation> {
   @override
   Widget build(BuildContext context) {
     final t = context.t, s = session;
-    if (s == null)
+    if (s == null) {
       return issue == null
           ? const LinearProgressIndicator()
           : Trouble(issue!, retry: load);
+    }
     final sample = s['mode'] == 'sample',
         quick = widget.quick && s['revision'] == 0;
     final canSend = !busy && !playing && !recording && (book.live || sample);

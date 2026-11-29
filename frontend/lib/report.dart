@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'components.dart';
 import 'design.dart';
 import 'notebook.dart';
-import 'preferences.dart';
 import 'services/api.dart';
 import 'services/audio.dart';
 import 'settings.dart';
@@ -92,10 +91,11 @@ class _Report extends State<Report> {
   @override
   Widget build(BuildContext context) {
     final t = context.t, r = row;
-    if (r == null)
+    if (r == null) {
       return issue == null
           ? const LinearProgressIndicator()
           : Trouble(issue!, retry: load);
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
