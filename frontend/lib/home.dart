@@ -82,8 +82,8 @@ class _Home extends State<Home> {
                             size: 27,
                           ),
                         ),
-                        const Spacer(),
-                        Flexible(
+                        const SizedBox(width: 12),
+                        Expanded(
                           child: Text(
                             book.live ? t.ready : t.unavailable,
                             textAlign: TextAlign.end,

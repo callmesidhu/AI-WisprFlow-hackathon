@@ -213,11 +213,7 @@ class _Conversation extends State<Conversation> {
                     child: Semantics(
                       liveRegion: true,
                       child: Text(
-                        busy
-                            ? t.thinking
-                            : playing
-                            ? t.speaking
-                            : status(s['state']),
+                          playing ? t.speaking : busy ? t.thinking : status(s['state']),
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                     ),
