@@ -14,10 +14,12 @@ def extract(text, session, directory):
                "previous_question": session.get("reply"), "households": directory,
                "last_report_available": bool(session.get("active_report_id"))}
     messages = [{"role": "system", "content": SYSTEM + "\nSchema: " + SCHEMA},
-                {"role": "user", "content": json.dumps(context, default=str, ensure_ascii=False)}]
+                {"role": "user", "content": "Extract the turn below. Return the intent object. Today refers to today_in_Kolkata. A symptom onset date is not the visit date.\n" +
+                 json.dumps(context, default=str, ensure_ascii=False)}]
     for _ in range(2):
         result = provider.call("/v1/chat/completions", json={"model": "sarvam-105b", "messages": messages,
-            "response_format": {"type": "json_object"}, "temperature": 0, "max_tokens": 1200})
+            "response_format": {"type": "json_schema", "json_schema":{"name":"visit_turn","schema":Extraction.model_json_schema(),"strict":True}},
+            "temperature": 0, "max_tokens": 1200})
         try:
             return Extraction.model_validate_json(result["choices"][0]["message"]["content"])
         except (ValidationError, KeyError, IndexError, TypeError):
