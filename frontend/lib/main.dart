@@ -16,38 +16,24 @@ import 'services/api.dart';
 import 'settings.dart';
 import 'shell.dart';
 
-Page<void> _fadeFromTopPage(
+Page<void> _contentPage(
   BuildContext context,
   GoRouterState state,
   Widget child,
 ) {
-  final reducedMotion = MediaQuery.disableAnimationsOf(context);
+  final duration = MediaQuery.disableAnimationsOf(context)
+      ? Duration.zero
+      : const Duration(milliseconds: 200);
   return CustomTransitionPage<void>(
     key: state.pageKey,
     child: child,
-    transitionDuration: reducedMotion
-        ? Duration.zero
-        : const Duration(milliseconds: 360),
-    reverseTransitionDuration: reducedMotion
-        ? Duration.zero
-        : const Duration(milliseconds: 240),
-    transitionsBuilder: (context, animation, secondaryAnimation, child) {
-      final eased = CurvedAnimation(
-        parent: animation,
-        curve: Curves.easeOutCubic,
-        reverseCurve: Curves.easeInCubic,
-      );
-      return FadeTransition(
-        opacity: eased,
-        child: SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(0, -0.035),
-            end: Offset.zero,
-          ).animate(eased),
+    transitionDuration: duration,
+    reverseTransitionDuration: duration,
+    transitionsBuilder: (context, animation, secondaryAnimation, child) =>
+        FadeTransition(
+          opacity: animation.drive(CurveTween(curve: Curves.easeOut)),
           child: child,
         ),
-      );
-    },
   );
 }
 
@@ -81,28 +67,27 @@ class _AshaSathi extends State<AshaSathi> {
         GoRoute(
           path: AppPaths.landing,
           pageBuilder: (context, state) =>
-              _fadeFromTopPage(context, state, const LandingPage()),
+              _contentPage(context, state, const LandingPage()),
         ),
         ShellRoute(
-          pageBuilder: (context, state, child) => _fadeFromTopPage(
-            context,
-            state,
-            Shell(path: state.uri.toString(), child: child),
+          pageBuilder: (context, state, child) => NoTransitionPage<void>(
+            key: state.pageKey,
+            child: Shell(path: state.uri.path, child: child),
           ),
           routes: [
             GoRoute(
               path: AppPaths.home,
               pageBuilder: (context, state) =>
-                  _fadeFromTopPage(context, state, const Home()),
+                  _contentPage(context, state, const Home()),
             ),
             GoRoute(
               path: AppPaths.settings,
               pageBuilder: (context, state) =>
-                  _fadeFromTopPage(context, state, const Settings()),
+                  _contentPage(context, state, const Settings()),
             ),
             GoRoute(
               path: AppPaths.quickReport,
-              pageBuilder: (context, state) => _fadeFromTopPage(
+              pageBuilder: (context, state) => _contentPage(
                 context,
                 state,
                 const Conversation(
@@ -114,7 +99,7 @@ class _AshaSathi extends State<AshaSathi> {
             ),
             GoRoute(
               path: AppPaths.conversationPattern,
-              pageBuilder: (context, state) => _fadeFromTopPage(
+              pageBuilder: (context, state) => _contentPage(
                 context,
                 state,
                 Conversation(
@@ -129,7 +114,7 @@ class _AshaSathi extends State<AshaSathi> {
             ),
             GoRoute(
               path: AppPaths.reports,
-              pageBuilder: (context, state) => _fadeFromTopPage(
+              pageBuilder: (context, state) => _contentPage(
                 context,
                 state,
                 const Entries(key: ValueKey('reports'), tasks: false),
@@ -137,7 +122,7 @@ class _AshaSathi extends State<AshaSathi> {
             ),
             GoRoute(
               path: '${AppPaths.reports}/:id',
-              pageBuilder: (context, state) => _fadeFromTopPage(
+              pageBuilder: (context, state) => _contentPage(
                 context,
                 state,
                 Report(
@@ -148,7 +133,7 @@ class _AshaSathi extends State<AshaSathi> {
             ),
             GoRoute(
               path: AppPaths.followUps,
-              pageBuilder: (context, state) => _fadeFromTopPage(
+              pageBuilder: (context, state) => _contentPage(
                 context,
                 state,
                 const Entries(key: ValueKey('tasks'), tasks: true),

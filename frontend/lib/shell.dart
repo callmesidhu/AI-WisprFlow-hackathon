@@ -24,15 +24,7 @@ class _ShellState extends State<Shell> {
     if (oldWidget.path != widget.path) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || !_scrollController.hasClients) return;
-        if (MediaQuery.disableAnimationsOf(context)) {
-          _scrollController.jumpTo(0);
-        } else {
-          _scrollController.animateTo(
-            0,
-            duration: const Duration(milliseconds: 260),
-            curve: Curves.easeOutCubic,
-          );
-        }
+        if (_scrollController.offset != 0) _scrollController.jumpTo(0);
       });
     }
   }
@@ -115,12 +107,9 @@ class _ShellState extends State<Shell> {
             ),
             child: Align(
               alignment: Alignment.topCenter,
-              child: EasedScrollBody(
-                controller: _scrollController,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 900),
-                  child: child,
-                ),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 900),
+                child: child,
               ),
             ),
           ),
