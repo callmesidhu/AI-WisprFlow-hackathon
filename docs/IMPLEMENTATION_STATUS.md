@@ -11,3 +11,5 @@
 - [ ] Pitch PDF, demo materials, verified GitHub push
 
 Initial inspection found the brief and supplied artwork only. Local Flutter 3.41.4, MongoDB and Docker CLI are available. No provider key was present in the environment. Hardware microphone, speaker and provider quality require separate validation.
+
+First backend gate passed. Seven real-Mongo integration tests cover the three sample locales, correction, approval replay, isolation and missing keys. Live Sarvam translation, TTS and chat probes returned HTTP 200. Browser capture and full live flow are in progress.
