@@ -39,7 +39,7 @@ def main():
             assert result["state"]==["needs_clarification","awaiting_confirmation","awaiting_confirmation","saved"][i],result
         button("Open saved report").click()
         page.wait_for_url(re.compile(r".*/reports/[0-9a-f]{32}"))
-        expect(page.get_by_text("Family reported that the child has had fever since yesterday.",exact=False).first).to_be_visible()
+        expect(page.get_by_text("Health centre not visited.",exact=False).first).to_be_visible()
         page.reload()
         enable_semantics(page)
         expect(page.get_by_text("English source",exact=False).first).to_be_visible()
