@@ -14,7 +14,7 @@ Open **[AshaSathi on localhost:3000](http://localhost:3000)** when the web servi
 
 **Try the sample visit** from the landing page needs no key or environment file. Choose the sample turns to record Anjali's visit, answer 9 AM, correct it to 10 AM and approve it. Open the saved report, choose Hindi and check Follow-ups. Sample interpretation and translations are scripted. Saving, searching, reloading and retrieving the reminder use the real backend and MongoDB.
 
-**Talk to AshaSathi** uses live Sarvam services. Set `SARVAM_API_KEY` in a local `.env` using `.env.example` as a guide, then run the same Compose command again. In Settings select the microphone and reply languages independently. Enable spoken replies to hear the readback. Each recording stops after 28 seconds. **Quick report** accepts an editable microphone transcript, typing, paste or external dictation from Wispr Flow.
+**Talk to AshaSathi** uses live Sarvam services. Set `SARVAM_API_KEY` in a local `.env` using `.env.example` as a guide, then run the same Compose command again. Microphone language detection and matching replies are enabled by default for English, Malayalam, and Hindi. Settings lets you fix either language and control spoken replies. Each recording stops after 28 seconds. **Quick report** accepts an editable microphone transcript, typing, paste or external dictation from Wispr Flow.
 
 ## During evaluation
 

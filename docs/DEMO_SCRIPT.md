@@ -1,5 +1,5 @@
 # Human demo recording
-Target 2 minutes 40 seconds. Use a fictional household. Enable browser microphone permission on localhost or HTTPS. In Settings select Malayalam for microphone and reply language, then turn on spoken replies. A valid server-side Sarvam key is required for the live recording.
+Target 2 minutes 40 seconds. Use a fictional household. Enable browser microphone permission on localhost or HTTPS. Speak Malayalam. The microphone detects the language on each turn and the spoken reply follows it. You can select fixed languages in Settings. A valid server-side Sarvam key is required for the live recording.
 
 | Time | Show and speak |
 |---|---|
