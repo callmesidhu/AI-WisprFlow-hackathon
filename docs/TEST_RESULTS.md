@@ -60,3 +60,7 @@ Chrome at 390 × 844 passed the sample visit, showed the original 09:00 and corr
 All 33 backend tests passed. The six-turn live API check accepted generated Malayalam audio, corrected the follow-up, saved the report, returned Hindi without the previously introduced gender, and retrieved the reminder. A separate 390 px browser check confirmed that Type instead pauses listening and focuses the text field.
 
 The six-turn virtual microphone browser check also passed. Recorded HTTP durations in that run were 0.33–0.52 seconds for transcription, 0.01–1.47 seconds for the text reply, and 0.80–5.21 seconds for reply audio. These figures exclude microphone capture and silence detection. Hindi retained the generic child wording, and the saved 10:00 reminder was retrieved by voice.
+
+## Branding and HTTPS preview — 30 November 2026
+
+APK 1.1 passed Android SDK signature verification, installed on an Android 16 emulator, and displayed the native splash and branded setup screen. The GitHub APK matched the signed local file. The temporary HTTPS preview served every icon and its manifest, showed the branded web splash with reduced motion, dismissed it on the first Flutter frame, and completed the sample visit, report reload, and reminder lookup at phone width. The preview readiness check confirmed that live voice credentials are disabled.
