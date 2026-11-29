@@ -17,13 +17,24 @@ class _Report extends State<Report> {
   Json? row;
   Object? issue;
   String locale = 'en-IN', text = '';
-  bool started = false, busy = false, playing = false;
-  int epoch = 0;
+  bool busy = false, playing = false;
+  int epoch = 0, loadEpoch = 0;
+  int? generation;
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!started) {
-      started = true;
+    final current = Notebook.of(context).generation;
+    if (!TickerMode.valuesOf(context).enabled && playing) {
+      epoch++;
+      stopPlayback();
+      playing = false;
+    }
+    if (generation != current) {
+      generation = current;
+      epoch++;
+      row = null;
+      issue = null;
+      text = '';
       load();
     }
   }
@@ -36,15 +47,16 @@ class _Report extends State<Report> {
   }
 
   Future<void> load() async {
+    final current = ++loadEpoch;
     try {
       final r =
           await Notebook.of(context).api.get('/reports/${widget.id}') as Json;
-      if (mounted) {
+      if (mounted && current == loadEpoch) {
         setState(() => row = r);
         await translate(locale);
       }
     } catch (e) {
-      if (mounted) setState(() => issue = e);
+      if (mounted && current == loadEpoch) setState(() => issue = e);
     }
   }
 

@@ -9,6 +9,7 @@ import 'landing.dart';
 import 'l10n/strings.dart';
 import 'lists.dart';
 import 'notebook.dart';
+import 'notebook_tabs.dart';
 import 'preferences.dart';
 import 'report.dart';
 import 'routes.dart';
@@ -16,26 +17,11 @@ import 'services/api.dart';
 import 'settings.dart';
 import 'shell.dart';
 
-Page<void> _contentPage(
-  BuildContext context,
-  GoRouterState state,
-  Widget child,
-) {
-  final duration = MediaQuery.disableAnimationsOf(context)
-      ? Duration.zero
-      : const Duration(milliseconds: 200);
-  return CustomTransitionPage<void>(
-    key: state.pageKey,
-    child: child,
-    transitionDuration: duration,
-    reverseTransitionDuration: duration,
-    transitionsBuilder: (context, animation, secondaryAnimation, child) =>
-        FadeTransition(
-          opacity: animation.drive(CurveTween(curve: Curves.easeOut)),
-          child: child,
-        ),
-  );
-}
+Page<void> _notebookPage(GoRouterState state, Widget child) =>
+    NoTransitionPage<void>(
+      key: state.pageKey,
+      child: NotebookPage(child: child),
+    );
 
 void main() {
   usePathUrlStrategy();
@@ -52,6 +38,7 @@ class _AshaSathi extends State<AshaSathi> {
   final api = Api(), prefs = Preferences();
   late final GoRouter router;
   late Future<Json> boot;
+  int notebookGeneration = 0;
   Future<Json> open() async {
     await api.open();
     return await api.get('/capabilities') as Json;
@@ -66,8 +53,75 @@ class _AshaSathi extends State<AshaSathi> {
       routes: [
         GoRoute(
           path: AppPaths.landing,
-          pageBuilder: (context, state) =>
-              _contentPage(context, state, const LandingPage()),
+          pageBuilder: (context, state) => NoTransitionPage<void>(
+            key: state.pageKey,
+            child: const LandingPage(),
+          ),
+        ),
+        StatefulShellRoute(
+          navigatorContainerBuilder: (context, tabs, branches) =>
+              NotebookTabs(index: tabs.currentIndex, branches: branches),
+          pageBuilder: (context, state, tabs) => NoTransitionPage<void>(
+            key: state.pageKey,
+            child: Shell(
+              path: state.uri.path,
+              child: tabs,
+              onTab: (index) => tabs.goBranch(
+                index,
+                initialLocation: index == tabs.currentIndex,
+              ),
+            ),
+          ),
+          branches: [
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: AppPaths.home,
+                  pageBuilder: (context, state) =>
+                      _notebookPage(state, const Home()),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: AppPaths.reports,
+                  pageBuilder: (context, state) =>
+                      _notebookPage(state, const Entries(tasks: false)),
+                  routes: [
+                    GoRoute(
+                      path: ':id',
+                      pageBuilder: (context, state) => _notebookPage(
+                        state,
+                        Report(
+                          key: ValueKey(state.pathParameters['id']),
+                          id: state.pathParameters['id']!,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: AppPaths.followUps,
+                  pageBuilder: (context, state) =>
+                      _notebookPage(state, const Entries(tasks: true)),
+                ),
+              ],
+            ),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: AppPaths.settings,
+                  pageBuilder: (context, state) =>
+                      _notebookPage(state, const Settings()),
+                ),
+              ],
+            ),
+          ],
         ),
         ShellRoute(
           pageBuilder: (context, state, child) => NoTransitionPage<void>(
@@ -76,19 +130,8 @@ class _AshaSathi extends State<AshaSathi> {
           ),
           routes: [
             GoRoute(
-              path: AppPaths.home,
-              pageBuilder: (context, state) =>
-                  _contentPage(context, state, const Home()),
-            ),
-            GoRoute(
-              path: AppPaths.settings,
-              pageBuilder: (context, state) =>
-                  _contentPage(context, state, const Settings()),
-            ),
-            GoRoute(
               path: AppPaths.quickReport,
-              pageBuilder: (context, state) => _contentPage(
-                context,
+              pageBuilder: (context, state) => _notebookPage(
                 state,
                 const Conversation(
                   key: ValueKey('quick'),
@@ -99,8 +142,7 @@ class _AshaSathi extends State<AshaSathi> {
             ),
             GoRoute(
               path: AppPaths.conversationPattern,
-              pageBuilder: (context, state) => _contentPage(
-                context,
+              pageBuilder: (context, state) => _notebookPage(
                 state,
                 Conversation(
                   key: ValueKey(state.uri.toString()),
@@ -110,33 +152,6 @@ class _AshaSathi extends State<AshaSathi> {
                       : 'live',
                   quick: state.uri.queryParameters['entry'] == 'quick',
                 ),
-              ),
-            ),
-            GoRoute(
-              path: AppPaths.reports,
-              pageBuilder: (context, state) => _contentPage(
-                context,
-                state,
-                const Entries(key: ValueKey('reports'), tasks: false),
-              ),
-            ),
-            GoRoute(
-              path: '${AppPaths.reports}/:id',
-              pageBuilder: (context, state) => _contentPage(
-                context,
-                state,
-                Report(
-                  key: ValueKey(state.pathParameters['id']),
-                  id: state.pathParameters['id']!,
-                ),
-              ),
-            ),
-            GoRoute(
-              path: AppPaths.followUps,
-              pageBuilder: (context, state) => _contentPage(
-                context,
-                state,
-                const Entries(key: ValueKey('tasks'), tasks: true),
               ),
             ),
           ],
@@ -189,6 +204,8 @@ class _AshaSathi extends State<AshaSathi> {
             api: api,
             preferences: prefs,
             capabilities: s.data!,
+            generation: notebookGeneration,
+            onReset: () => setState(() => notebookGeneration++),
             child: child!,
           );
         },

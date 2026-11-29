@@ -17,11 +17,16 @@ class Home extends StatefulWidget {
 
 class _HomeState extends State<Home> {
   Future<dynamic>? dashboard;
+  int? generation;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    dashboard ??= Notebook.of(context).api.get('/dashboard');
+    final book = Notebook.of(context);
+    if (generation != book.generation) {
+      generation = book.generation;
+      dashboard = book.api.get('/dashboard');
+    }
   }
 
   void reload() =>
@@ -40,80 +45,66 @@ class _HomeState extends State<Home> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        MotionIn(
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      t.welcome,
-                      style: const TextStyle(
-                        color: AshaColors.muted,
-                        fontWeight: FontWeight.w600,
-                      ),
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    t.welcome,
+                    style: const TextStyle(
+                      color: AshaColors.muted,
+                      fontWeight: FontWeight.w600,
                     ),
-                    const SizedBox(height: 3),
-                    Text(today, style: small),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(today, style: small),
+                ],
               ),
-              _ReadinessPill(
-                ready: book.live,
-                readyText: t.ready,
-                unavailableText: t.unavailable,
-              ),
-            ],
-          ),
+            ),
+            _ReadinessPill(
+              ready: book.live,
+              readyText: t.ready,
+              unavailableText: t.unavailable,
+            ),
+          ],
         ),
         const SizedBox(height: 24),
-        MotionIn(child: Heading(t.hero, sub: t.talkHint)),
-        MotionIn(
-          delay: const Duration(milliseconds: 70),
-          child: _ConversationCard(
-            ready: book.live,
-            readyText: book.live ? t.ready : t.unavailable,
-            title: t.talk,
-            description: t.talkHint,
-            onTap: () => context.go(AppPaths.conversationNew),
-          ),
+        Heading(t.hero, sub: t.talkHint),
+        _ConversationCard(
+          ready: book.live,
+          readyText: book.live ? t.ready : t.unavailable,
+          title: t.talk,
+          description: t.talkHint,
+          onTap: () => context.go(AppPaths.conversationNew),
         ),
         const SizedBox(height: 12),
-        MotionIn(
-          delay: const Duration(milliseconds: 100),
-          child: _QuickReportCard(
-            title: t.quick,
-            description: t.quickHint,
-            onTap: () => context.go(AppPaths.quickReport),
-          ),
+        _QuickReportCard(
+          title: t.quick,
+          description: t.quickHint,
+          onTap: () => context.go(AppPaths.quickReport),
         ),
         const SizedBox(height: 8),
-        MotionIn(
-          delay: const Duration(milliseconds: 120),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: () => context.go(AppPaths.sampleConversation),
-              icon: const MotionIcon(Icons.auto_stories_outlined, size: 19),
-              label: Text(t.sample),
-            ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () => context.go(AppPaths.sampleConversation),
+            icon: const MotionIcon(Icons.auto_stories_outlined, size: 19),
+            label: Text(t.sample),
           ),
         ),
         const SizedBox(height: 24),
-        MotionIn(
-          delay: const Duration(milliseconds: 150),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(child: Text(t.today, style: title(27))),
-              TextButton.icon(
-                onPressed: reload,
-                icon: const MotionIcon(Icons.refresh_rounded, size: 18),
-                label: Text(t.retry),
-              ),
-            ],
-          ),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(child: Text(t.today, style: title(27))),
+            TextButton.icon(
+              onPressed: reload,
+              icon: const MotionIcon(Icons.refresh_rounded, size: 18),
+              label: Text(t.retry),
+            ),
+          ],
         ),
         const SizedBox(height: 12),
         FuturePanel<dynamic>(

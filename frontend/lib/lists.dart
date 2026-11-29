@@ -16,15 +16,21 @@ class Entries extends StatefulWidget {
 class _Entries extends State<Entries> {
   final search = TextEditingController();
   List<Json> rows = [];
-  bool loaded = false, busy = false, more = false;
+  bool busy = false, more = false;
+  int? generation;
   String query = '';
   Object? error;
   int epoch = 0;
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!loaded) {
-      loaded = true;
+    final current = Notebook.of(context).generation;
+    if (generation != current) {
+      if (generation != null) {
+        query = '';
+        search.clear();
+      }
+      generation = current;
       fetch();
     }
   }
@@ -101,7 +107,10 @@ class _Entries extends State<Entries> {
               ),
             ),
           ),
-        if (busy) const LinearProgressIndicator(),
+        SizedBox(
+          height: 4,
+          child: busy ? const LinearProgressIndicator() : null,
+        ),
         if (error != null) Trouble(error!, retry: fetch),
         const SizedBox(height: 16),
         if (!widget.tasks) ...[

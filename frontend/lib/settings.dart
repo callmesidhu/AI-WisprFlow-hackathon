@@ -121,7 +121,10 @@ class Settings extends StatelessWidget {
             if (confirmed != true || !context.mounted) return;
             try {
               await book.api.post('/demo/reset');
-              if (context.mounted) context.go(AppPaths.home);
+              if (context.mounted) {
+                book.onReset();
+                context.go(AppPaths.home);
+              }
             } catch (e) {
               if (context.mounted) {
                 ScaffoldMessenger.of(

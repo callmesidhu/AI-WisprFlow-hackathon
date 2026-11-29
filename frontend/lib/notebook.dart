@@ -8,15 +8,21 @@ class Notebook extends InheritedWidget {
     required this.api,
     required this.preferences,
     required this.capabilities,
+    required this.onReset,
+    required this.generation,
     required super.child,
   });
   final Api api;
   final Preferences preferences;
   final Json capabilities;
+  final VoidCallback onReset;
+  final int generation;
   static Notebook of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<Notebook>()!;
   bool get live => capabilities['live'] == true;
   @override
   bool updateShouldNotify(Notebook old) =>
-      old.capabilities != capabilities || old.preferences != preferences;
+      old.capabilities != capabilities ||
+      old.preferences != preferences ||
+      old.generation != generation;
 }

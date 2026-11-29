@@ -1,47 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'design.dart';
-import 'motion.dart';
 import 'notebook.dart';
 import 'preferences.dart';
 import 'routes.dart';
 
-class Shell extends StatefulWidget {
-  const Shell({super.key, required this.child, required this.path});
+class Shell extends StatelessWidget {
+  const Shell({super.key, required this.child, required this.path, this.onTab});
   final Widget child;
   final String path;
-
-  @override
-  State<Shell> createState() => _ShellState();
-}
-
-class _ShellState extends State<Shell> {
-  final ScrollController _scrollController = ScrollController();
-
-  @override
-  void didUpdateWidget(covariant Shell oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.path != widget.path) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || !_scrollController.hasClients) return;
-        if (_scrollController.offset != 0) _scrollController.jumpTo(0);
-      });
-    }
-  }
-
-  @override
-  void dispose() {
-    _scrollController.dispose();
-    super.dispose();
-  }
+  final ValueChanged<int>? onTab;
 
   @override
   Widget build(BuildContext context) {
     final t = context.t, book = Notebook.of(context);
     final wide = MediaQuery.sizeOf(context).width >= 1024;
-    final routeKey = widget.path;
-    final path = Uri.tryParse(routeKey)?.path ?? routeKey;
-    final child = widget.child;
     final routes = [
       AppPaths.home,
       AppPaths.reports,
@@ -56,8 +29,17 @@ class _ShellState extends State<Shell> {
       Icons.tune_rounded,
     ];
     final index = routes
-        .indexWhere((r) => r == '/' ? path == '/' : path.startsWith(r))
+        .indexWhere((route) => path == route || path.startsWith('$route/'))
         .clamp(0, 3);
+    void select(int index) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      if (onTab != null) {
+        onTab!(index);
+      } else {
+        context.go(routes[index]);
+      }
+    }
+
     Widget mark() => InkWell(
       onTap: () => context.go(AppPaths.landing),
       borderRadius: BorderRadius.circular(8),
@@ -85,7 +67,7 @@ class _ShellState extends State<Shell> {
         children: [
           wide ? Text(t.notebook, style: title(21)) : mark(),
           TextButton.icon(
-            onPressed: () => context.go(AppPaths.settings),
+            onPressed: () => select(3),
             icon: const Icon(Icons.language, size: 18),
             label: Text(languages[book.preferences.ui]!),
           ),
@@ -95,25 +77,7 @@ class _ShellState extends State<Shell> {
     final page = Column(
       children: [
         SizedBox(width: double.infinity, child: header),
-        Expanded(
-          child: SingleChildScrollView(
-            controller: _scrollController,
-            physics: const ClampingScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(
-              wide ? 40 : 20,
-              wide ? 32 : 24,
-              wide ? 40 : 20,
-              40,
-            ),
-            child: Align(
-              alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 900),
-                child: child,
-              ),
-            ),
-          ),
-        ),
+        Expanded(child: child),
       ],
     );
     return Scaffold(
@@ -140,9 +104,9 @@ class _ShellState extends State<Shell> {
                           selected: index == i,
                           selectedTileColor: AshaColors.bg,
                           selectedColor: AshaColors.ink,
-                          leading: MotionIcon(icons[i], selected: index == i),
+                          leading: Icon(icons[i]),
                           title: Text(labels[i]),
-                          onTap: () => context.go(routes[i]),
+                          onTap: () => select(i),
                         ),
                       ),
                     const Spacer(),
@@ -160,15 +124,16 @@ class _ShellState extends State<Shell> {
           ? null
           : NavigationBar(
               selectedIndex: index,
-              onDestinationSelected: (i) => context.go(routes[i]),
+              animationDuration: Duration.zero,
+              onDestinationSelected: select,
               backgroundColor: AshaColors.bg,
               indicatorColor: AshaColors.cream,
               destinations: [
                 for (var i = 0; i < 4; i++)
                   NavigationDestination(
-                    icon: MotionIcon(icons[i]),
-                    selectedIcon: MotionIcon(icons[i], selected: true),
+                    icon: Icon(icons[i]),
                     label: labels[i],
+                    tooltip: '',
                   ),
               ],
             ),
