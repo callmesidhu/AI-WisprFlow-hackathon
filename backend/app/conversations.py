@@ -174,6 +174,7 @@ def discard(db, s, text=None, turn_id=None):
             "pending_action": None,
             "draft": None,
             "result": None,
+            "reply_locale": s["preferred_locale"],
             "reply": words(
                 s["preferred_locale"],
                 "Draft discarded.",
@@ -189,6 +190,8 @@ def discard(db, s, text=None, turn_id=None):
 def process(db, graph, s, turn):
     if turn.client_turn_id in s["recent_ids"]:
         return s
+    if turn.source == "microphone" and turn.reply_locale and s["mode"] == "live":
+        s = {**s, "preferred_locale": turn.reply_locale}
     if norm(turn.text) in APPROVE:
         return decide(
             db, s, turn.revision, turn.proposal_id, True, turn.text, turn.client_turn_id

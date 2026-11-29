@@ -7,8 +7,15 @@ import 'preferences.dart';
 import 'routes.dart';
 
 class LanguageField extends StatelessWidget {
-  const LanguageField(this.label, this.value, this.change, {super.key});
+  const LanguageField(
+    this.label,
+    this.value,
+    this.change, {
+    super.key,
+    this.automatic,
+  });
   final String label, value;
+  final String? automatic;
   final ValueChanged<String> change;
   @override
   Widget build(BuildContext context) => Padding(
@@ -19,6 +26,8 @@ class LanguageField extends StatelessWidget {
       isExpanded: true,
       decoration: InputDecoration(labelText: label),
       items: [
+        if (automatic != null)
+          DropdownMenuItem(value: 'auto', child: Text(automatic!)),
         for (final e in languages.entries)
           DropdownMenuItem(value: e.key, child: Text(e.value)),
       ],
@@ -44,8 +53,18 @@ class Settings extends StatelessWidget {
             builder: (context, _) => Column(
               children: [
                 LanguageField(t.uiLang, p.ui, (v) => p.set('ui', v)),
-                LanguageField(t.inLang, p.input, (v) => p.set('input', v)),
-                LanguageField(t.outLang, p.output, (v) => p.set('output', v)),
+                LanguageField(
+                  t.inLang,
+                  p.input,
+                  (v) => p.set('voice.input', v),
+                  automatic: t.detectLanguage,
+                ),
+                LanguageField(
+                  t.outLang,
+                  p.output,
+                  (v) => p.set('voice.output', v),
+                  automatic: t.matchLanguage,
+                ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(t.speaker),

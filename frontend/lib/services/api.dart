@@ -55,7 +55,10 @@ class Api {
     }
   }
 
-  Future<String> transcribe(Uint8List audio, String locale) async {
+  Future<({String text, String locale})> transcribe(
+    Uint8List audio,
+    String locale,
+  ) async {
     final request = http.MultipartRequest('POST', uri('/speech/transcribe'))
       ..fields['locale'] = locale
       ..files.add(
@@ -69,7 +72,8 @@ class Api {
     final r = await http.Response.fromStream(
       await client.send(request).timeout(const Duration(seconds: 45)),
     );
-    return decode(r)['text'] as String;
+    final result = decode(r);
+    return (text: result['text'] as String, locale: result['locale'] as String);
   }
 
   Future<Uint8List> speech(String text, String locale) async {

@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, File, Form, Response, UploadFile
 
 from .access import worker
 from .errors import Problem
-from .models import Locale, SpeechIn
+from .models import MicrophoneLocale, SpeechIn
 from .voice import MAX_BYTES, synthesize, transcribe
 
 router = APIRouter(prefix="/speech", dependencies=[Depends(worker)])
@@ -11,7 +11,7 @@ router = APIRouter(prefix="/speech", dependencies=[Depends(worker)])
 @router.post("/transcribe")
 def recognize(
     file: UploadFile = File(...),  # noqa: B008 - FastAPI form declaration
-    locale: Locale = Form(...),  # noqa: B008 - FastAPI form declaration
+    locale: MicrophoneLocale = Form("auto"),  # noqa: B008 - FastAPI form declaration
 ):
     if file.content_type not in {"audio/wav", "audio/x-wav"}:
         raise Problem(415, "UNSUPPORTED_AUDIO", "Use a WAV microphone capture.")

@@ -10,8 +10,13 @@ class Preferences extends ChangeNotifier {
   }
 
   String get ui => _read('ui');
-  String get input => _read('input');
-  String get output => _read('output');
+  String voiceLanguage(String key) {
+    final value = web.window.localStorage.getItem('asha.voice.$key');
+    return languages.containsKey(value) ? value! : 'auto';
+  }
+
+  String get input => voiceLanguage('input');
+  String get output => voiceLanguage('output');
   bool get aloud => web.window.localStorage.getItem('asha.aloud') == 'true';
   void set(String key, String value) {
     web.window.localStorage.setItem('asha.$key', value);

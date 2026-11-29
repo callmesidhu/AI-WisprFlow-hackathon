@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'components.dart';
 import 'design.dart';
 import 'notebook.dart';
+import 'preferences.dart';
 import 'routes.dart';
 import 'services/api.dart';
 import 'services/audio.dart';
@@ -30,6 +31,7 @@ class _Conversation extends State<Conversation> {
   int playback = 0;
   bool handsFree = false, showKeyboard = false;
   String source = 'keyboard';
+  String? detectedLocale;
   late Notebook book;
   @override
   void didChangeDependencies() {
@@ -54,7 +56,9 @@ class _Conversation extends State<Conversation> {
       final data = widget.id == 'new'
           ? await book.api.post('/conversations', {
               'mode': widget.mode,
-              'preferred_locale': book.preferences.output,
+              'preferred_locale': book.preferences.output == 'auto'
+                  ? book.preferences.ui
+                  : book.preferences.output,
             })
           : await book.api.get('/conversations/${widget.id}') as Json;
       if (!mounted) return;
@@ -151,7 +155,15 @@ class _Conversation extends State<Conversation> {
     await run('turns', {
       'text': text,
       'source': source,
-      'input_locale': book.preferences.input,
+      'input_locale':
+          (source == 'microphone' ? detectedLocale : null) ??
+          (book.preferences.input == 'auto'
+              ? book.preferences.ui
+              : book.preferences.input),
+      if (source == 'microphone' && detectedLocale != null)
+        'reply_locale': book.preferences.output == 'auto'
+            ? detectedLocale
+            : book.preferences.output,
       'client_turn_id': token,
       'revision': s['revision'],
       'proposal_id': s['pending_action']?['id'],
@@ -304,7 +316,8 @@ class _Conversation extends State<Conversation> {
             onActive: (v) {
               if (mounted) setState(() => recording = v);
             },
-            onText: (text) async {
+            onText: (text, locale) async {
+              setState(() => detectedLocale = locale);
               field.text = text;
               source = 'microphone';
               if (!quick) {
@@ -349,11 +362,15 @@ class _Conversation extends State<Conversation> {
             maxLines: 6,
             maxLength: 2000,
             enabled: !busy && !recording && !playing,
-            onChanged: (_) => source = 'keyboard',
             decoration: InputDecoration(
               labelText: quick ? t.note : t.input,
               alignLabelWithHint: true,
             ),
+          ),
+        if (detectedLocale != null)
+          Text(
+            '${t.heardLanguage} · ${languages[detectedLocale]}',
+            style: small,
           ),
         if (quick) Text(t.dictation, style: small),
         if (showField)

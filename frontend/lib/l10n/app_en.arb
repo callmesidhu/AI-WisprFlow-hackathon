@@ -92,5 +92,8 @@
   "sendNow": "Finish turn now",
   "noVoice": "No speech detected. Tap the microphone to try again.",
   "openingMic": "Opening microphone…",
-  "typeInstead": "Type instead"
+  "typeInstead": "Type instead",
+  "detectLanguage": "Detect automatically",
+  "matchLanguage": "Match spoken language",
+  "heardLanguage": "Heard"
 }

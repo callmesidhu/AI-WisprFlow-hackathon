@@ -2,8 +2,10 @@ import base64
 import binascii
 import io
 import wave
+from typing import get_args
 
 from .errors import Problem
+from .models import Locale
 from .provider import provider
 
 MAX_BYTES = 960_100
@@ -20,10 +22,7 @@ def check_audio(data):
             ):
                 raise ValueError()
             samples = audio.readframes(frames)
-            if (
-                not 1600 <= frames <= 480000
-                or len(samples) != frames * 2
-            ):
+            if not 1600 <= frames <= 480000 or len(samples) != frames * 2:
                 raise ValueError()
             return samples
     except (EOFError, ValueError, wave.Error):
@@ -34,11 +33,19 @@ def check_audio(data):
 
 def transcribe(data, locale):
     if not any(check_audio(data)):
-        raise Problem(422, "SILENT_AUDIO", "No microphone signal. Check the microphone and try again.")
+        raise Problem(
+            422,
+            "SILENT_AUDIO",
+            "No microphone signal. Check the microphone and try again.",
+        )
     result = provider.call(
         "/speech-to-text",
         files={"file": ("turn.wav", data, "audio/wav")},
-        data={"model": "saaras:v4", "language_code": locale, "mode": "transcribe"},
+        data={
+            "model": "saaras:v4",
+            "language_code": "unknown" if locale == "auto" else locale,
+            "mode": "transcribe",
+        },
     )
     text = (result.get("transcript") or "").strip()
     if not text or len(text) > 2000:
@@ -47,7 +54,16 @@ def transcribe(data, locale):
             "REVIEW_AUDIO",
             "No usable turn. Try a shorter recording or type your note.",
         )
-    return {"text": text, "locale": result.get("language_code") or locale}
+    detected = result.get("language_code") if locale == "auto" else locale
+    if isinstance(detected, str) and (detected == "en" or detected.startswith("en-")):
+        detected = "en-IN"
+    if detected not in get_args(Locale):
+        raise Problem(
+            422,
+            "LANGUAGE_UNAVAILABLE",
+            "Try English, Malayalam, or Hindi, or select your microphone language in Settings.",
+        )
+    return {"text": text, "locale": detected}
 
 
 def synthesize(text, locale):

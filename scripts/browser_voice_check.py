@@ -3,8 +3,9 @@
 import argparse
 import pathlib
 import re
-from playwright.sync_api import sync_playwright, expect
+
 from browser_check import enable_semantics
+from playwright.sync_api import expect, sync_playwright
 
 
 def main():
@@ -42,9 +43,6 @@ def main():
                 permissions=["microphone"],
                 viewport={"width": 1280, "height": 900},
             )
-            context.add_init_script(
-                "localStorage.setItem('asha.input','ml-IN');localStorage.setItem('asha.output','ml-IN');"
-            )
             page = context.new_page()
             page.goto(url)
             enable_semantics(page)
@@ -53,13 +51,18 @@ def main():
                 page.wait_for_url(re.compile(r".*/conversation/[a-f0-9]{32}"))
                 url = page.url
             record = page.get_by_role("button", name="Record a turn", exact=True)
-            with page.expect_response(
-                lambda r: r.url.endswith("/speech/synthesize"), timeout=90000
-            ) as speech, page.expect_response(
-                lambda r: r.url.endswith("/turns"), timeout=90000
-            ) as response:
+            with (
+                page.expect_response(
+                    lambda r: r.url.endswith("/speech/synthesize"), timeout=90000
+                ) as speech,
+                page.expect_response(
+                    lambda r: r.url.endswith("/turns"), timeout=90000
+                ) as response,
+            ):
                 record.click()
-                expect(page.get_by_role("button", name="Pause conversation", exact=True)).to_be_enabled()
+                expect(
+                    page.get_by_role("button", name="Pause conversation", exact=True)
+                ).to_be_enabled()
                 # No second click. Real audio levels drive the automatic send.
             assert speech.value.body().startswith(b"RIFF")
             rearmed = page.get_by_role("button", name="Finish turn now", exact=True)
@@ -67,6 +70,9 @@ def main():
             page.get_by_role("button", name="Pause conversation", exact=True).click()
             expect(record).to_be_enabled()
             data = response.value.json()
+            assert response.value.request.post_data_json["input_locale"] == "ml-IN"
+            if i != 5:
+                assert data["reply_locale"] == "ml-IN"
             print(i, data.get("state"), data.get("reply"), flush=True)
             assert data.get("state") == goal, data
             if i == 1:

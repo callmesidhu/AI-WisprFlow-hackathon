@@ -3,11 +3,10 @@ import wave
 
 import httpx
 import pytest
-
 from app.clock_turn import clock_answer
 from app.errors import Problem
 from app.provider import Sarvam
-from app.voice import check_audio
+from app.voice import check_audio, transcribe
 
 
 @pytest.mark.parametrize("status,expected", [(401, 502), (429, 429), (503, 502)])
@@ -30,6 +29,37 @@ def test_valid_wav_and_truncation():
     check_audio(data.getvalue())
     with pytest.raises(Problem):
         check_audio(data.getvalue()[:-20])
+
+
+@pytest.mark.parametrize(
+    "choice,detected,expected",
+    [
+        ("auto", "ml-IN", "ml-IN"),
+        ("auto", "hi-IN", "hi-IN"),
+        ("auto", "en-US", "en-IN"),
+        ("auto", "ta-IN", None),
+        ("auto", None, None),
+        ("ml-IN", None, "ml-IN"),
+    ],
+)
+def test_transcription_language(monkeypatch, choice, detected, expected):
+    from app.voice import provider
+
+    audio = io.BytesIO()
+    with wave.open(audio, "wb") as wav:
+        wav.setparams((1, 2, 16000, 0, "NONE", "PCM"))
+        wav.writeframes(b"\x10\x00" * 3200)
+
+    def respond(path, *, files, data):
+        assert data["language_code"] == ("unknown" if choice == "auto" else choice)
+        return {"transcript": "A test phrase.", "language_code": detected}
+
+    monkeypatch.setattr(provider, "call", respond)
+    if expected is None:
+        with pytest.raises(Problem, match="Try English, Malayalam, or Hindi"):
+            transcribe(audio.getvalue(), choice)
+    else:
+        assert transcribe(audio.getvalue(), choice)["locale"] == expected
 
 
 @pytest.mark.parametrize(

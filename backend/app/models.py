@@ -4,6 +4,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 Locale = Literal["en-IN", "ml-IN", "hi-IN"]
+MicrophoneLocale = Literal["auto", "en-IN", "ml-IN", "hi-IN"]
 Mode = Literal["live", "sample"]
 
 
@@ -19,6 +20,7 @@ class ConversationIn(Strict):
 class Turn(Strict):
     text: str = Field(min_length=1, max_length=2000)
     input_locale: Locale = "en-IN"
+    reply_locale: Locale | None = None
     source: Literal["microphone", "keyboard", "dictation", "sample"] = "keyboard"
     client_turn_id: str = Field(pattern=r"^[a-zA-Z0-9_-]{8,80}$")
     revision: int = Field(ge=0)

@@ -17,7 +17,7 @@ class VoiceControl extends StatefulWidget {
   });
   final bool enabled, handsFree, autoSend;
   final ValueChanged<bool> onHandsFree;
-  final Future<void> Function(String) onText;
+  final Future<void> Function(String text, String locale) onText;
   final void Function(Object) onError;
   final ValueChanged<bool> onActive;
   @override
@@ -82,8 +82,11 @@ class _VoiceControl extends State<VoiceControl> {
       setState(() => phase = 'transcribing');
       try {
         final audio = finishMicrophone();
-        final text = await book.api.transcribe(audio, book.preferences.input);
-        if (mounted) await widget.onText(text);
+        final transcript = await book.api.transcribe(
+          audio,
+          book.preferences.input,
+        );
+        if (mounted) await widget.onText(transcript.text, transcript.locale);
       } catch (e) {
         if (mounted) {
           widget.onHandsFree(false);
