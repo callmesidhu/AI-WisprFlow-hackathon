@@ -6,6 +6,7 @@ from .calendar import day_window, followups, today
 from .config import now
 from .directory import issue_scope
 from .models import LocaleIn
+from .views import TranslationView
 from .review import report_text
 from .storage import db, public, scoped
 
@@ -54,7 +55,7 @@ def reports(q: str = Query("",max_length=80), day: date | None = None,
 def report(identifier: str,w: str = Depends(worker)):
     return public(scoped(db.records,w,identifier,kind="record_visit"))
 
-@router.post("/reports/{identifier}/translate")
+@router.post("/reports/{identifier}/translate",response_model=TranslationView)
 def translation(identifier: str,req: LocaleIn,w: str = Depends(worker)):
     row = scoped(db.records,w,identifier,kind="record_visit")
     return {"locale":req.locale,"text":report_text(row,req.locale),"revision":row["revision"],"mode":row["mode"]}
