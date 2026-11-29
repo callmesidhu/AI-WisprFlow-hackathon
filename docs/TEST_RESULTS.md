@@ -34,3 +34,9 @@ docker compose -p ashasathi-verify down -v
 - No live provider request was made during this verification. A configured key is not proof of provider availability, successful language recognition or translation quality.
 - No physical microphone, device speaker, accent/mixed-language test, public deployment, PDF/print, offline draft, push notification, or external calendar test was performed.
 - The active pre-existing local stack was not restarted or reset. No `.env` value was read or exposed.
+
+
+## Mobile release verification
+The configured server answered /api/v1/ready through the Wi-Fi IPv4 address. A fresh public clone on an isolated port passed scripts/smoke_check.py --restart. The published APK downloaded from GitHub matched the signed local file byte-for-byte. Android SDK apksigner verified v2 and v3 signatures. Android 16 installed the package and rendered the Flutter notebook through its loopback origin. The emulator displayed Android's microphone permission prompt; hardware microphone and speaker sign-off requires the actual phone.
+
+The six-turn browser_voice_check.py passed with generated Malayalam audio in Chrome, real Sarvam services and MongoDB. A desktop paste into Quick report made a successful live turn request. This verifies the editable-field path; testing the user's Wispr Flow dictation shortcut requires the user speaking.

@@ -38,5 +38,9 @@ Updated 29 November 2026 after repository and Compose verification.
 ## Provider and release gates
 
 - `.env.example` contains placeholders only. `SARVAM_API_KEY` belongs in the backend environment; it must never be copied into a Flutter bundle or committed.
-- The local live provider is not asserted to be available until a human-controlled, cost-aware live test completes.
-- Remaining owner-controlled release work: test microphone/speaker hardware and mixed-language speech; validate Hindi/Malayalam output with bilingual reviewers; review the synthetic-only demo, pitch PDF and links; record the human demo; verify public-repository and submission requirements. No upload or submission was performed.
+- Live Sarvam was exercised through Chrome with six generated Malayalam recordings delivered through a virtual microphone. Clarification, the 9-to-10 correction, explicit approval, the confirmed English record, Hindi output, playback response and persisted schedule retrieval passed. The test checked the visit day independently of symptom onset.
+- A fresh public GitHub clone built with no .env or keys and a separate Mongo volume. Port 3013 isolated this check from the configured app on 3000. The smoke test passed after restarting Mongo and FastAPI.
+- Android APK v1 was signed, installed on an Android 16 emulator, and opened the real notebook over the PC network address. The APK is linked from README. A physical Android device, native microphone and speaker quality still need the owner’s check.
+- Desktop Wispr Flow was running. Pasting into the real Quick report field and submitting it to FastAPI passed. Actual human dictation and bilingual fidelity remain unverified. One live translation used a gendered Hindi noun for an unspecified child. Review translated wording before showing it.
+- Original work and the installable APK are pushed to public GitHub. The supplied key was absent from all scanned Git objects. Rotate that key after testing because it appeared in chat.
+- The owner is recording the human demo later. YouTube upload and the single competition submission are pending. No public hosting was requested for the LAN deployment.
