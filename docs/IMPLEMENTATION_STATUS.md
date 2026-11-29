@@ -44,3 +44,5 @@ Updated 29 November 2026 after repository and Compose verification.
 - Desktop Wispr Flow was running. Pasting into the real Quick report field and submitting it to FastAPI passed. Actual human dictation and bilingual fidelity remain unverified. One live translation used a gendered Hindi noun for an unspecified child. Review translated wording before showing it.
 - Original work and the installable APK are pushed to public GitHub. The supplied key was absent from all scanned Git objects. Rotate that key after testing because it appeared in chat.
 - The owner is recording the human demo later. YouTube upload and the single competition submission are pending. No public hosting was requested for the LAN deployment.
+
+The final Android installer uses native AudioRecord behind the same Flutter record/stop controls. Android recording and empty-turn recovery were verified in the emulator.
