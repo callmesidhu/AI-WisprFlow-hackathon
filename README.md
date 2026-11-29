@@ -83,3 +83,7 @@ On macOS/Linux, prefix the `docker compose up` command with `SARVAM_API_KEY= WEB
 [Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Provider contracts](docs/PROVIDERS.md) · [Privacy and limitations](docs/PRIVACY_AND_LIMITATIONS.md) · [Third-party notices](docs/THIRD_PARTY_NOTICES.md)
 
 The stack is Flutter Web 3.41.4, Nginx, Python 3.12, FastAPI, Pydantic, LangGraph and MongoDB. The original competition brief and design specification are in [plan.md](plan.md).
+
+## Android phone
+
+[Download the installable APK](https://raw.githubusercontent.com/callmesidhu/AI-WisprFlow-hackathon/main/output/android/AshaSathi.apk) and follow the [same-Wi-Fi setup](docs/ANDROID.md).
