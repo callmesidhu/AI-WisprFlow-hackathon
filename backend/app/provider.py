@@ -1,7 +1,30 @@
+from collections import deque
+from threading import Lock
+from time import monotonic
+
 import httpx
 
 from . import config
 from .errors import Problem
+
+_provider_calls = deque()
+_budget_lock = Lock()
+
+
+def _reserve_call():
+    if not config.PROVIDER_CALL_LIMIT:
+        return
+    with _budget_lock:
+        stamp = monotonic()
+        while _provider_calls and _provider_calls[0] <= stamp - 24 * 60 * 60:
+            _provider_calls.popleft()
+        if len(_provider_calls) >= config.PROVIDER_CALL_LIMIT:
+            raise Problem(
+                429,
+                "DEMO_VOICE_LIMIT",
+                "This demo has reached its live reply limit. You can still try a guided visit.",
+            )
+        _provider_calls.append(stamp)
 
 
 def _post_json(client, name, key, path, headers, **kwargs):
@@ -11,6 +34,7 @@ def _post_json(client, name, key, path, headers, **kwargs):
             "PROVIDER_NOT_CONFIGURED",
             f"{name} key not set. Try the labelled sample notebook.",
         )
+    _reserve_call()
     try:
         response = client.post(path, headers=headers, **kwargs)
         response.raise_for_status()

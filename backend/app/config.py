@@ -14,6 +14,7 @@ GEMINI_MODEL = (
     os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
     or "gemini-3.5-flash-lite"
 )
+PROVIDER_CALL_LIMIT = max(0, int(os.getenv("ASHA_PROVIDER_CALL_LIMIT", "0") or "0"))
 
 
 def now():

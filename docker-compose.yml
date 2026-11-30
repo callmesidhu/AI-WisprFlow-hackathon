@@ -16,6 +16,7 @@ services:
       SARVAM_API_KEY: ${SARVAM_API_KEY:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      ASHA_PROVIDER_CALL_LIMIT: ${ASHA_PROVIDER_CALL_LIMIT:-0}
     depends_on:
       mongo:
         condition: service_healthy
