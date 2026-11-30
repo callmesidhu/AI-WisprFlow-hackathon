@@ -66,7 +66,7 @@ class Gemini:
         self.model = config.GEMINI_MODEL if model is None else model
         self.client = httpx.Client(
             base_url="https://generativelanguage.googleapis.com",
-            timeout=httpx.Timeout(32, connect=5),
+            timeout=httpx.Timeout(8 if config.API_KEY else 20, connect=3),
             transport=transport,
         )
 
