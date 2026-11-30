@@ -68,3 +68,7 @@ APK 1.1 passed Android SDK signature verification, installed on an Android 16 em
 ## Deadline conversation checks — 30 November 2026
 
 The live API walkthrough replied to a greeting, clarified the city, distinguished Kochi in Kerala and Japan, fetched Kerala weather, answered a tomorrow reminder query, accepted “For Arya” without losing the requested 09:00 time, and saved that reminder after “Yes”. A generated spoken visit to Arya’s home was transcribed, reviewed, and saved as a second record. The export intent offered the saved report. Chrome at phone width exercised Home → live microphone → contextual reply → playback with generated speech. The isolated HTTPS demo completed a sample visit, downloaded its CSV, and rendered a valid PDF using the browser print view. 35 backend and 9 Flutter tests passed. The physical handset itself was not connected for this run.
+
+## Spoken replies and suggestions — 30 November 2026
+
+The HTTPS preview returned live WAV audio from Sarvam. Chrome at 390 × 844 opened the editable sample without submitting it, showed the typing prompt, disabled empty sends, began playback after a typed turn, and kept the next turn text-only with spoken replies turned off. The key-free instance completed a guided visit, reloaded the saved report, and opened Follow-ups. All 35 backend tests and nine Flutter tests passed. Flutter analysis found no issues. The owner's phone was unavailable for a physical speaker check.
