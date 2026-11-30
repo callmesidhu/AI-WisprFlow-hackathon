@@ -1,20 +1,19 @@
-# AshaSathi
-One voice. Every language. Better care.
+# AshaSathi pitch deck
 
-## The visit is over. The paperwork is still ahead.
-A worker leaves a fictional household with three things to carry forward. The family reported a child's fever. They have yet to visit the health centre. The worker plans to return tomorrow. A note in one language and a reminder in another app leave room for a missed detail.
+The [submission PDF](../output/pdf/AshaSathi-pitch.pdf) is the eight-slide Round 2 deck for Wispr Flow × Scaler's Build for Bharat hackathon. Rebuild it with `python scripts/build_pitch.py` and ReportLab.
 
-## Start with Malayalam-speaking ASHA workers
-A worker in Kerala can describe a visit in Malayalam and keep the report in English. A Hindi-speaking colleague can read a translated view of the same confirmed record. India has over 10.40 lakh ASHAs according to the Press Information Bureau on 20 September 2026. That is the national workforce context. Our first proposed pilot is one local team.
+## Problem and experience
 
-Source: [PIB, The Last-Mile Architects of Rural Transformation](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2312619)
+An ASHA worker may hear the household's account in Malayalam, need an English record, and have to keep a return date in a separate place. In AshaSathi she speaks or types, answers a clarifying question, and approves the corrected report and follow-up. The prototype supports English, Malayalam and Hindi, spoken replies, an editable Quick Report and PDF or CSV export.
 
-## The worker decides what gets saved
-Speak the visit. AshaSathi asks what time to return. Correct nine to ten and listen to the updated proposal in Malayalam. Approve once. The English report and follow-up share a single MongoDB record. Ask for Hindi or ask whose home to visit tomorrow. Both answers come from that record.
+## User and buyer
 
-## What each visit depends on
-Flutter captures short audio turns. Sarvam supplies transcription, structured inference, translation and speech synthesis. LangGraph validates the proposal and FastAPI enforces approval before MongoDB saves it. Wispr Flow can supply external dictation into the editable Quick Report field.
-Cloud cost follows audio seconds, model tokens and translated or synthesized characters. During a pilot we would meter cost per approved visit and set a spending cap. A failure leaves the draft available for retry. Missing credentials leave a labelled sample available for evaluation.
+The first users are one Malayalam-speaking Kerala team and its facilitator. A community-health NGO or implementing partner is the proposed buyer. The proposed fixed-price pilot includes onboarding, support and capped voice use. Workers get access free of charge. Renewal and active-team pricing would depend on measurable savings and the cost per approved visit. India's workforce of more than 10.40 lakh ASHAs is national context, as of 31 December 2025. [Press Information Bureau backgrounder, 20 September 2026](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2312619)
 
-## Proposed launch
-Invite one ASHA facilitator and five Malayalam-speaking volunteers to rehearse fictional visits. Observe correction rate, time to approved report and whether workers retrieve the correct follow-up after reopening the app. Ask bilingual reviewers to check names, negation, dates and attribution. Expand to a second team only after correcting recurrent errors. Using real households would require program approval and privacy, security and clinical workflow review.
+## Dependencies
+
+Sarvam supplies speech and translation. Gemini interprets the conversation, with Sarvam as a fallback. Wispr Flow can dictate into the editable field. Flutter, FastAPI, LangGraph and MongoDB run the notebook and save approved actions. The prototype supports typing when conversation services are available and includes a key-free guided demo. Live voice needs internet and working providers.
+
+## Proposed four-week pilot
+
+Recruit five ASHA workers and one facilitator through a Kerala health NGO. Compare the existing workflow and AshaSathi using synthetic visits. Measure time to approval, check critical fields, and test whether workers can retrieve scheduled follow-ups. Proposed expansion targets are 20% lower median reporting time and accuracy on critical fields in ten final practice reports, along with a sponsor for the next team. Real records require program, privacy and security review and agreed data-handling rules.
