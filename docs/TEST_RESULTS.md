@@ -72,3 +72,5 @@ The live API walkthrough replied to a greeting, clarified the city, distinguishe
 ## Spoken replies and suggestions — 30 November 2026
 
 The HTTPS preview returned live WAV audio from Sarvam. Chrome at 390 × 844 opened the editable sample without submitting it, showed the typing prompt, disabled empty sends, began playback after a typed turn, and kept the next turn text-only with spoken replies turned off. The key-free instance completed a guided visit, reloaded the saved report, and opened Follow-ups. All 35 backend tests and nine Flutter tests passed. Flutter analysis found no issues. The owner's phone was unavailable for a physical speaker check.
+
+On the same HTTPS build, Chrome detected Malayalam from a virtual microphone, submitted after silence, played the Malayalam reply, and resumed listening until Pause was tapped.
