@@ -1,3 +1,4 @@
+import re
 from typing import TypedDict
 
 from langgraph.graph import END, START, StateGraph
@@ -12,6 +13,37 @@ from .models import Extraction
 from .review import review
 from .sample import sample_extract
 from .weather import weather_reply
+
+
+def ground_request(fields, text, draft):
+    """Keep earlier scheduling details when the worker answers with just a name."""
+    pending = draft or {}
+    if pending.get("kind") in {"create_followup", "record_visit"} and not pending.get(
+        "household"
+    ):
+        answer = re.fullmatch(
+            r"(?:for|it's|it is)\s+([^,.!?\d]{1,80})[.!]?", text.strip(), re.IGNORECASE
+        )
+        if (
+            fields.household
+            and fields.intent in {"create_followup", "record_visit", "update_draft"}
+            and len(text.split()) <= 4
+        ):
+            return Extraction(
+                intent="update_draft", household=fields.household, area=fields.area
+            )
+        if answer and len(answer[1].split()) <= 3:
+            return Extraction(intent="update_draft", household=answer[1].strip())
+    if fields.intent == "create_followup" and fields.due_time is None:
+        clocks = re.findall(
+            r"\b(\d{1,2}(?::\d{2})?)\s*([ap])\.?m\b", text, re.IGNORECASE
+        )
+        if len(clocks) == 1:
+            digits, meridian = clocks[0]
+            parsed = clock_answer(f"{digits} {meridian}m", {"kind": "create_followup"})
+            if parsed:
+                return fields.model_copy(update={"due_time": parsed.due_time})
+    return fields
 
 
 class State(TypedDict, total=False):
@@ -41,7 +73,9 @@ def compile_graph(db):
                     {"worker_id": session["worker_id"]}, {"_id": 0, "worker_id": 0}
                 )
             )
-            fields = extract(text, session, directory)
+            fields = ground_request(
+                extract(text, session, directory), text, session.get("draft")
+            )
         return {"extraction": fields}
 
     def validate(s):

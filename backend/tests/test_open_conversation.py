@@ -16,7 +16,7 @@ def test_open_dialogue_saved_visit_and_exports(api, monkeypatch):
                 due_day=today() + timedelta(days=1),
                 due_time="09:00",
             ),
-            Extraction(intent="update_draft", household="Arya"),
+            Extraction(intent="create_followup", household="Arya"),
             Extraction(
                 intent="conversation",
                 message="We can keep that reminder while we talk.",
