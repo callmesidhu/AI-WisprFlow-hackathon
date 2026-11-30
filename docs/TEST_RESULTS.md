@@ -64,3 +64,7 @@ The six-turn virtual microphone browser check also passed. Recorded HTTP duratio
 ## Branding and HTTPS preview — 30 November 2026
 
 APK 1.1 passed Android SDK signature verification, installed on an Android 16 emulator, and displayed the native splash and branded setup screen. The GitHub APK matched the signed local file. The temporary HTTPS preview served every icon and its manifest, showed the branded web splash with reduced motion, dismissed it on the first Flutter frame, and completed the sample visit, report reload, and reminder lookup at phone width. The preview readiness check confirmed that live voice credentials are disabled.
+
+## Deadline conversation checks — 30 November 2026
+
+The live API walkthrough replied to a greeting, clarified the city, distinguished Kochi in Kerala and Japan, fetched Kerala weather, answered a tomorrow reminder query, accepted “For Arya” without losing the requested 09:00 time, and saved that reminder after “Yes”. A generated spoken visit to Arya’s home was transcribed, reviewed, and saved as a second record. The export intent offered the saved report. Chrome at phone width exercised Home → live microphone → contextual reply → playback with generated speech. The isolated HTTPS demo completed a sample visit, downloaded its CSV, and rendered a valid PDF using the browser print view. 35 backend and 9 Flutter tests passed. The physical handset itself was not connected for this run.

@@ -16,6 +16,8 @@ Open **[AshaSathi on localhost:3000](http://localhost:3000)** when the web servi
 
 **Talk to AshaSathi** uses live Sarvam services. Set `SARVAM_API_KEY` in a local `.env` using `.env.example` as a guide, then run the same Compose command again. Microphone language detection and matching replies are enabled by default for English, Malayalam, and Hindi. Settings lets you fix either language and control spoken replies. Each recording stops after 28 seconds. **Quick report** accepts an editable microphone transcript, typing, paste or external dictation from Wispr Flow.
 
+Ask a question or describe a visit in your own words. Saved visit reports include **Download CSV** and **Print / Save PDF**. To use Gemini for conversation, set the optional `GEMINI_API_KEY` and `GEMINI_MODEL` from `.env.example`. Sarvam supplies speech and can also run the conversation model.
+
 ## During evaluation
 
 - Use fictional household information only. The first visit opens a private synthetic notebook. Retain the same browser cookies to reopen it.
