@@ -1,6 +1,6 @@
 from .calendar import display_time, followups, local_timestamp, today
 from .config import IST, now
-from .directory import resolve
+from .directory import proposed_household, resolve
 from .language import words
 
 
@@ -9,6 +9,8 @@ def prepare(db, session, fields):
     local = lambda en, ml, hi: words(locale, en, ml, hi)
     facts = fields.model_dump(mode="json", exclude_none=True)
     intent = facts.pop("intent")
+    facts.pop("message", None)
+    facts.pop("city", None)
     draft = (
         dict(session.get("draft") or {})
         if intent == "update_draft"
@@ -39,10 +41,32 @@ def prepare(db, session, fields):
         if active:
             draft.update(household=active["display_name"], area=active["area"])
     matches = resolve(db, worker, draft.get("household"), draft.get("area"))
+    kind = draft["kind"]
+    if not draft.get("household"):
+        return draft, (
+            local(
+                "Who should I set that follow-up for?",
+                "ആർക്കാണ് തുടർസന്ദർശനം നിശ്ചയിക്കേണ്ടത്?",
+                "यह अनुस्मारक किसके लिए रखूँ?",
+            )
+            if kind != "record_visit"
+            else local(
+                "Whose home did you visit?", "ആരുടെ വീടാണ് സന്ദർശിച്ചത്?", "आप किसके घर गए थे?"
+            )
+        )
+    if (
+        not matches
+        and session["mode"] == "live"
+        and kind in ("record_visit", "create_followup")
+    ):
+        matches = [proposed_household(worker, draft["household"], draft.get("area"))]
+        draft["new_household"] = True
+    else:
+        draft.pop("new_household", None)
     if len(matches) != 1:
         options = ", ".join(h["area"] for h in matches)
         return draft, local(
-            "Which fictional household and lane?",
+            "I need one more detail to pick the right household. Which area is it in?",
             "ഏത് വീടും ഏത് പ്രദേശവും?",
             "कौन सा घर और कौन सी गली?",
         ) + " " + options
@@ -50,7 +74,6 @@ def prepare(db, session, fields):
     draft.update(
         household_id=h["_id"], household_name=h["display_name"], area=h["area"]
     )
-    kind = draft["kind"]
     if kind == "record_visit":
         if not draft.get("visit_day") or draft["visit_day"] > today().isoformat():
             return draft, local(

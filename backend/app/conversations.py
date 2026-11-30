@@ -22,6 +22,9 @@ APPROVE = {
 CANCEL = {
     norm(s) for s in ["cancel", "don't save", "discard it", "റദ്ദാക്കൂ", "റദ്ദാക്കുക", "रद्द करें"]
 }
+SHORT_APPROVAL = {
+    norm(text) for text in ("yes", "yes please", "അതെ", "സേവ് ചെയ്യൂ", "हाँ", "सहेजें")
+}
 
 
 def new_session(db, worker, params):
@@ -42,9 +45,9 @@ def new_session(db, worker, params):
         "recent_ids": [],
         "reply": words(
             locale,
-            "What would you like to record?",
-            "ഇന്ന് എന്താണ് ചെയ്യേണ്ടത്?",
-            "आज क्या दर्ज करना है?",
+            "Hi, I’m AshaSathi. How can I help?",
+            "നമസ്കാരം, ഞാൻ ആശാസാഥി. എങ്ങനെ സഹായിക്കാം?",
+            "नमस्ते, मैं आशासाथी हूँ। कैसे मदद करूँ?",
         ),
         "updated_at": now(),
         "expires_at": now() + SESSION_TTL,
@@ -140,11 +143,27 @@ def decide(db, s, revision, op, approve, text=None, turn_id=None):
         "active_household_id": row["household_id"],
         "last_operation": op,
         "reply_locale": locale,
-        "reply": words(
-            locale,
-            "Saved in your notebook.",
-            "പുസ്തകത്തിൽ രേഖപ്പെടുത്തി.",
-            "पुस्तिका में सहेजा गया।",
+        "reply": (
+            words(
+                locale,
+                "I saved the visit and added the follow-up.",
+                "സന്ദർശനം രേഖപ്പെടുത്തി, തുടർസന്ദർശനവും ചേർത്തു.",
+                "मैंने मुलाकात सहेज दी और अनुवर्ती मुलाकात जोड़ दी।",
+            )
+            if s["draft"]["kind"] == "record_visit" and row.get("followup")
+            else words(
+                locale,
+                "I added the follow-up to your schedule.",
+                "തുടർസന്ദർശനം നിങ്ങളുടെ പട്ടികയിൽ ചേർത്തു.",
+                "मैंने अनुवर्ती मुलाकात आपकी सूची में जोड़ दी।",
+            )
+            if s["draft"]["kind"] == "create_followup"
+            else words(
+                locale,
+                "Done. I saved that in your notebook.",
+                "പുസ്തകത്തിൽ രേഖപ്പെടുത്തി.",
+                "हो गया। मैंने इसे आपकी पुस्तिका में सहेज दिया।",
+            )
         ),
     }
     if row["kind"] == "record_visit":
@@ -194,7 +213,12 @@ def process(db, graph, s, turn):
         return s
     if turn.source == "microphone" and turn.reply_locale and s["mode"] == "live":
         s = {**s, "preferred_locale": turn.reply_locale}
-    if norm(turn.text) in APPROVE:
+    approval = norm(turn.text)
+    if approval in APPROVE or (
+        approval in SHORT_APPROVAL
+        and (s.get("pending_action") or {}).get("id") == turn.proposal_id
+        and turn.proposal_id is not None
+    ):
         return decide(
             db, s, turn.revision, turn.proposal_id, True, turn.text, turn.client_turn_id
         )

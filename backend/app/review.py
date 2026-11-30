@@ -17,7 +17,11 @@ def review(data, locale, mode, previous=None):
             }
         )
 
-    add("household", data["household_name"] + " · " + data["area"], "household_id")
+    add(
+        "household",
+        " · ".join(filter(None, [data["household_name"], data["area"]])),
+        "household_id",
+    )
     if data.get("visit_day"):
         when = data["visit_day"] + (
             " " + data["visit_time"][:5] + " IST" if data.get("visit_time") else ""
@@ -69,7 +73,7 @@ def report_text(row, locale):
         if row.get("visit_time_precision") == "minute"
         else row["visit_day"]
     )
-    parts = [row["household_name"] + " · " + row["area"], when]
+    parts = [" · ".join(filter(None, [row["household_name"], row["area"]])), when]
     parts.extend(clinical_lines(row, locale, row["mode"]))
     if row.get("followup"):
         task = row["followup"]

@@ -1,13 +1,16 @@
-from .provider import provider
+from .provider import gemini_provider, provider
 from .sample import SAMPLES
 
 
 def capabilities():
     state = "configured" if provider.key else "key_not_set"
+    llm_live = bool(gemini_provider.key or provider.key)
     return {
         "mode": "synthetic_data_only",
-        "live": bool(provider.key),
+        "live": llm_live,
         "provider": "Sarvam AI",
+        "llm_provider": "Gemini" if gemini_provider.key else "Sarvam AI",
+        "llm_model": gemini_provider.model if gemini_provider.key else "sarvam-105b",
         "languages": [
             {
                 "locale": locale,

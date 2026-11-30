@@ -3,6 +3,7 @@ from pymongo.errors import DuplicateKeyError
 
 from .calendar import local_timestamp
 from .config import now
+from .directory import proposed_household
 from .errors import stale
 
 
@@ -42,6 +43,13 @@ def commit_record(db, s):
         if not row:
             raise stale()
         return row
+    if draft.get("new_household"):
+        household = proposed_household(worker, draft["household_name"], draft["area"])
+        db.households.update_one(
+            {"_id": household["_id"], "worker_id": worker},
+            {"$setOnInsert": household},
+            upsert=True,
+        )
     visit_day = draft.get("visit_day")
     row = {
         "_id": op,

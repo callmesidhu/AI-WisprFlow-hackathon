@@ -1,4 +1,6 @@
-from .calendar import display_time, followups
+from datetime import timedelta
+
+from .calendar import display_time, followups, today
 from .directory import resolve
 from .language import words
 from .review import report_text
@@ -29,12 +31,37 @@ def answer(db, session, fields):
         target = matches[0]["_id"]
     if fields.intent == "list_followups":
         rows = followups(db, worker, fields.due_day, "scheduled", target, limit=10)
+        tomorrow = fields.due_day == today() + timedelta(days=1)
+        if not rows:
+            return {
+                "reply": lang(
+                    "You don’t have any follow-ups scheduled for tomorrow.",
+                    "നാളേക്ക് തുടർസന്ദർശനങ്ങളൊന്നും നിശ്ചയിച്ചിട്ടില്ല.",
+                    "कल के लिए आपकी कोई अनुवर्ती मुलाकात तय नहीं है।",
+                )
+                if tomorrow
+                else lang(
+                    "I didn’t find any scheduled follow-ups for that request.",
+                    "ഈ ആവശ്യത്തിന് തുടർസന്ദർശനങ്ങളൊന്നും കണ്ടെത്തിയില്ല.",
+                    "इस अनुरोध के लिए कोई तय अनुवर्ती मुलाकात नहीं मिली।",
+                )
+            }
         result = {
-            "reply": "\n".join(
-                f"{r['household_name']} · {r['area']} · {display_time(r['due_at_utc'])}"
+            "reply": lang(
+                "Here’s what’s on your schedule:",
+                "നിങ്ങളുടെ പട്ടികയിൽ ഇതാണ്:",
+                "आपकी सूची में ये मुलाकातें हैं:",
+            )
+            + "\n"
+            + "\n".join(
+                " · ".join(
+                    filter(
+                        None,
+                        [r["household_name"], r["area"], display_time(r["due_at_utc"])],
+                    )
+                )
                 for r in rows
             )
-            or empty
         }
         result["active_household_id"] = (
             rows[0]["household_id"] if len(rows) == 1 else None
@@ -54,6 +81,29 @@ def answer(db, session, fields):
         row = db.records.find_one(
             {**query, "household_id": target}, sort=[("visit_at", -1)]
         )
+    elif fields.intent == "export_report":
+        query = {"worker_id": worker, "kind": "record_visit"}
+        if target:
+            query["household_id"] = target
+        elif session.get("active_report_id"):
+            query["_id"] = session["active_report_id"]
+        row = db.records.find_one(query, sort=[("visit_at", -1)])
+        if not row:
+            return {
+                "reply": lang(
+                    "There’s no saved report to export yet.",
+                    "ഇതുവരെ സൂക്ഷിച്ച റിപ്പോർട്ടൊന്നുമില്ല.",
+                    "अभी निर्यात करने के लिए कोई सहेजी हुई रिपोर्ट नहीं है।",
+                )
+            }
+        return {
+            "active_report_id": row["_id"],
+            "reply": lang(
+                "I found the saved report. Open it to print a PDF or download a spreadsheet.",
+                "സൂക്ഷിച്ച റിപ്പോർട്ട് കണ്ടെത്തി. PDF അല്ലെങ്കിൽ CSV ലഭിക്കാൻ അത് തുറക്കൂ.",
+                "सहेजी गई रिपोर्ट मिल गई। PDF या स्प्रेडशीट के लिए इसे खोलें।",
+            ),
+        }
     else:
         if not session.get("active_report_id"):
             return {"reply": empty}

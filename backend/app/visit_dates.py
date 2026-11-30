@@ -51,11 +51,12 @@ def ground_followup(fields, text):
     tomorrow = today() + timedelta(days=1)
     if fields.intent == "list_followups" and TOMORROW.search(text):
         return fields.model_copy(update={"due_day": tomorrow})
-    if fields.intent in {"create_followup", "reschedule_followup"} and TOMORROW.search(
-        text
+    if (
+        fields.intent in {"create_followup", "reschedule_followup"}
+        and TOMORROW.search(text)
+        and not NEGATED.search(text)
     ):
-        if not NEGATED.search(text):
-            return fields.model_copy(update={"due_day": tomorrow})
+        return fields.model_copy(update={"due_day": tomorrow})
     if fields.intent == "record_visit" and fields.requested_follow_up is True:
         clauses = re.split(r"[.!?।;\n]", text)
         if any(

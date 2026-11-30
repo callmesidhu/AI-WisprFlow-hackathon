@@ -17,6 +17,19 @@ def digest(token):
     return sha256(token.encode()).hexdigest()
 
 
+def proposed_household(worker, name, area=None):
+    name = " ".join(name.split())
+    area = " ".join((area or "").split())
+    identifier = digest(f"{worker}\0{name.casefold()}\0{area.casefold()}")[:32]
+    return {
+        "_id": identifier,
+        "worker_id": worker,
+        "display_name": name,
+        "area": area,
+        "aliases": [],
+    }
+
+
 def issue_scope(db):
     token = secrets.token_urlsafe(32)
     worker = uid()

@@ -3,6 +3,7 @@ from uuid import uuid4
 
 os.environ["MONGO_DB"] = "asha_test_" + uuid4().hex
 os.environ["SARVAM_API_KEY"] = ""
+os.environ["GEMINI_API_KEY"] = ""
 import pytest
 from fastapi.testclient import TestClient
 

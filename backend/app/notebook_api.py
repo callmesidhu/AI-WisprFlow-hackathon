@@ -2,12 +2,14 @@ from datetime import date
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi.responses import HTMLResponse
 
 from .access import worker
 from .calendar import day_window, followups, today
 from .config import now
 from .directory import issue_scope
 from .models import LocaleIn
+from .report_export import printable, spreadsheet
 from .review import report_text
 from .storage import db, public, scoped
 from .views import TranslationView
@@ -92,6 +94,22 @@ def reports(
 @router.get("/reports/{identifier}")
 def report(identifier: str, w: str = Depends(worker)):
     return public(scoped(db.records, w, identifier, kind="record_visit"))
+
+
+@router.get("/reports/{identifier}/export/{format}")
+def export_report(
+    identifier: str, format: Literal["print", "csv"], w: str = Depends(worker)
+):
+    row = scoped(db.records, w, identifier, kind="record_visit")
+    if format == "csv":
+        return Response(
+            spreadsheet(row),
+            media_type="text/csv",
+            headers={
+                "Content-Disposition": 'attachment; filename="ashasathi-visit.csv"'
+            },
+        )
+    return HTMLResponse(printable(row))
 
 
 @router.post("/reports/{identifier}/translate", response_model=TranslationView)

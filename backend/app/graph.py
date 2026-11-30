@@ -11,6 +11,7 @@ from .language import words
 from .models import Extraction
 from .review import review
 from .sample import sample_extract
+from .weather import weather_reply
 
 
 class State(TypedDict, total=False):
@@ -69,7 +70,7 @@ def compile_graph(db):
         }
         prompt = words(
             locale,
-            "Save this exact change?",
+            "Does that look right? I can save it.",
             "ഈ മാറ്റം സേവ് ചെയ്യട്ടെ?",
             "क्या यह बदलाव सहेजें?",
         )
@@ -84,30 +85,40 @@ def compile_graph(db):
             }
         }
 
+    def keep_draft(session):
+        pending = session.get("pending_action")
+        return {
+            "state": session["state"] if session.get("draft") else "ready",
+            "pending_action": {**pending, "revision": session["revision"] + 1}
+            if pending
+            else None,
+            "review_prompt": None,
+        }
+
     def retrieve(s):
         return {
             "changes": {
+                **keep_draft(s["session"]),
                 **answer(db, s["session"], s["extraction"]),
-                "state": "ready",
-                "draft": None,
-                "pending_action": None,
             }
         }
 
-    def help_user(s):
-        reply = words(
-            s["session"]["preferred_locale"],
-            "Describe a fictional visit or ask about follow-ups.",
-            "ഒരു സാങ്കൽപ്പിക സന്ദർശനം വിവരിക്കൂ, അല്ലെങ്കിൽ തുടർസന്ദർശനങ്ങൾ ചോദിക്കൂ.",
-            "एक काल्पनिक मुलाकात बताएं या अनुवर्ती मुलाकातों के बारे में पूछें।",
-        )
-        return {
-            "changes": {
-                "reply": reply,
-                "state": "needs_clarification",
-                "pending_action": None,
-            }
-        }
+    def chat(s):
+        session = s["session"]
+        locale, fields = session["preferred_locale"], s["extraction"]
+        if fields.intent == "weather":
+            city = fields.city
+            if city and city.casefold() not in s["text"].casefold():
+                city = None
+            reply = weather_reply(city, locale)
+        else:
+            reply = fields.message or words(
+                locale,
+                "I’m here. Could you say a little more about what you need?",
+                "ഞാൻ കേൾക്കുന്നു. കുറച്ചുകൂടി വിശദമായി പറയാമോ?",
+                "मैं सुन रहा हूँ। थोड़ा और बता सकते हैं?",
+            )
+        return {"changes": {**keep_draft(session), "reply": reply}}
 
     def route(s):
         intent = s["extraction"].intent
@@ -115,21 +126,22 @@ def compile_graph(db):
             "get_visit_history",
             "translate_report",
             "read_report",
+            "export_report",
             "list_followups",
         ):
             return "retrieve"
-        return "help" if intent == "help" else "validate"
+        return "chat" if intent in ("conversation", "weather", "help") else "validate"
 
     flow = StateGraph(State)
     for name, node in [
         ("interpret", interpret),
         ("validate", validate),
         ("retrieve", retrieve),
-        ("help", help_user),
+        ("chat", chat),
     ]:
         flow.add_node(name, node)
     flow.add_edge(START, "interpret")
-    flow.add_conditional_edges("interpret", route, ["validate", "retrieve", "help"])
-    for end in ["validate", "retrieve", "help"]:
+    flow.add_conditional_edges("interpret", route, ["validate", "retrieve", "chat"])
+    for end in ["validate", "retrieve", "chat"]:
         flow.add_edge(end, END)
     return flow.compile()

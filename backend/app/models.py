@@ -56,6 +56,9 @@ class Extraction(Strict):
         "complete_followup",
         "translate_report",
         "read_report",
+        "export_report",
+        "conversation",
+        "weather",
         "help",
     ]
     household: str | None = Field(None, max_length=80)
@@ -69,6 +72,8 @@ class Extraction(Strict):
     due_time: time | None = None
     target_locale: Locale | None = None
     reason_en: str | None = Field(None, max_length=200)
+    message: str | None = Field(None, max_length=1200)
+    city: str | None = Field(None, max_length=80)
 
     @field_validator("due_time", "visit_time")
     @classmethod

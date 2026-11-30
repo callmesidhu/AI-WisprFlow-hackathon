@@ -4,11 +4,12 @@ from json import dumps
 
 import httpx
 import pytest
+
 from app.clock_turn import clock_answer
 from app.errors import Problem
 from app.inference import extract
 from app.language import preserve_unspecified_child
-from app.provider import Sarvam
+from app.provider import Gemini, Sarvam
 from app.voice import check_audio, transcribe
 
 
@@ -121,3 +122,37 @@ def test_transcription_language(monkeypatch, choice, detected, expected):
 def test_clock(text, clock):
     result = clock_answer(text, {"requested_follow_up": True})
     assert (result.due_time.strftime("%H:%M") if result else None) == clock
+
+
+def test_gemini_extraction_and_error_handling(monkeypatch):
+    def fail_respond(req):
+        assert req.headers["x-goog-api-key"] == "gemini-test-key"
+        return httpx.Response(429, json={"error": {"message": "private quota"}})
+
+    service = Gemini("gemini-test-key", "gemini-3.5-flash-lite", httpx.MockTransport(fail_respond))
+    with pytest.raises(Problem) as e:
+        service.generate_json("sys", [{"role": "user", "parts": [{"text": "hi"}]}], {})
+    assert e.value.status == 429 and "private" not in e.value.message
+
+    calls = []
+
+    def respond(system_prompt, contents, schema, temperature=0, max_tokens=1200):
+        calls.append((system_prompt, contents))
+        payload = {
+            "intent": "record_visit",
+            "household": "Lakshmi",
+            "observations": [
+                {"text_en": "Lakshmi is five months pregnant.", "reported_by": "worker"}
+            ],
+            "requested_follow_up": True,
+            "due_time": "10:00:00.000000-00:00",
+        }
+        return {"candidates": [{"content": {"parts": [{"text": dumps(payload)}]}}]}
+
+    monkeypatch.setattr("app.inference.gemini_provider.key", "gemini-test-key")
+    monkeypatch.setattr("app.inference.gemini_provider.generate_json", respond)
+    fields = extract("I visited Lakshmi today. She is 5 months pregnant.", {}, [])
+    assert len(calls) == 1
+    assert fields.household == "Lakshmi"
+    assert fields.requested_follow_up is True
+    assert fields.due_time.strftime("%H:%M") == "10:00"
