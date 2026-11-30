@@ -1,5 +1,5 @@
 (() => {
-  let capture, generation = 0, player, finish;
+  let capture, generation = 0, player, finish, primed = false;
   function closeCapture() {
     if(window.AshaMic){window.AshaMic.abort();}
     generation++;
@@ -71,14 +71,28 @@
     player?.pause();
     if (finish) finish();
   }
+  function prime() {
+    if (primed || finish) return;
+    player ??= new Audio();
+    // Play a tiny silent clip from the tap so later replies can reuse the
+    // activated audio element, even when synthesis finishes asynchronously.
+    player.src = "data:audio/wav;base64,UklGRkQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==";
+    player.play().then(() => { primed = true; }).catch(() => {});
+  }
   function play(bytes) {
     silence();
     const url = URL.createObjectURL(new Blob([bytes],{type:"audio/wav"}));
-    player = new Audio(url);
+    player ??= new Audio();
+    player.src = url;
     return new Promise((resolve,reject) => {
+      let complete = false;
       function end(error) {
+        if (complete) return;
+        complete = true;
         URL.revokeObjectURL(url);
-        player = undefined; finish = undefined;
+        player.onended = null;
+        player.onerror = null;
+        finish = undefined;
         error ? reject(error) : resolve();
       }
       finish = () => end();
@@ -92,6 +106,6 @@
     if (window.AshaMic) return window.AshaMic.level ? window.AshaMic.level() : -1;
     return capture && performance.now()-capture.updated < 350 ? capture.level : 0;
   }
-  window.ashaVoice = {start,stop,closeCapture,play,silence,level};
+  window.ashaVoice = {start,stop,closeCapture,play,silence,level,prime};
   window.addEventListener("pagehide",() => {closeCapture(); silence();});
 })();

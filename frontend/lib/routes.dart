@@ -11,4 +11,5 @@ abstract final class AppPaths {
   static String report(String id) => '$reports/$id';
   static String conversation(String id) => '/conversation/$id';
   static String get sampleConversation => '$conversationNew?mode=sample';
+  static String get suggestedVisit => '$conversationNew?suggestion=visit';
 }

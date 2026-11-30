@@ -13,6 +13,8 @@ external double microphoneLevel();
 external JSPromise<JSAny?> _play(JSUint8Array data);
 @JS('ashaVoice.silence')
 external void stopPlayback();
+@JS('ashaVoice.prime')
+external void primePlayback();
 
 Future<void> startMicrophone() async => await _start().toDart;
 Uint8List finishMicrophone() => _stop().toDart;

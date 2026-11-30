@@ -17,9 +17,10 @@ class Conversation extends StatefulWidget {
     required this.id,
     this.mode = 'live',
     this.quick = false,
+    this.suggestedVisit = false,
   });
   final String id, mode;
-  final bool quick;
+  final bool quick, suggestedVisit;
   @override
   State<Conversation> createState() => _Conversation();
 }
@@ -69,13 +70,29 @@ class _Conversation extends State<Conversation> {
           : await book.api.get('/conversations/${widget.id}') as Json;
       if (!mounted) return;
       if (widget.id == 'new') {
+        final query = <String, String>{
+          if (widget.quick) 'entry': 'quick',
+          if (widget.suggestedVisit) 'suggestion': 'visit',
+        };
         context.replace(
-          '${AppPaths.conversation(data['_id'])}${widget.quick ? '?entry=quick' : ''}',
+          Uri(
+            path: AppPaths.conversation(data['_id']),
+            queryParameters: query.isEmpty ? null : query,
+          ).toString(),
         );
       } else {
         setState(() {
           session = data;
           issue = null;
+          if (widget.suggestedVisit &&
+              data['revision'] == 0 &&
+              field.text.isEmpty) {
+            final samples =
+                book.capabilities['sample_turns'][data['preferred_locale']]
+                    as List;
+            field.text = samples.first as String;
+            showKeyboard = true;
+          }
         });
       }
     } catch (e) {
@@ -136,13 +153,13 @@ class _Conversation extends State<Conversation> {
     }
   }
 
-  void quiet() {
+  void quiet({bool pauseConversation = true}) {
     playback++;
     stopPlayback();
     setState(() {
       playing = false;
       preparingAudio = false;
-      handsFree = false;
+      if (pauseConversation) handsFree = false;
     });
   }
 
@@ -164,9 +181,7 @@ class _Conversation extends State<Conversation> {
         source = 'keyboard';
       });
       revealLatest();
-      if ((handsFree || book.preferences.aloud) &&
-          book.voice &&
-          data['mode'] == 'live') {
+      if (book.preferences.aloud && book.voice && data['mode'] == 'live') {
         if (recording) setState(() => recording = false);
         await speak();
       }
@@ -188,6 +203,7 @@ class _Conversation extends State<Conversation> {
     final s = session!;
     final text = (spoken ?? field.text).trim();
     if (text.isEmpty) return;
+    if (book.voice && book.preferences.aloud) primePlayback();
     final token = List.generate(
       4,
       (_) => Random.secure().nextInt(1 << 30).toRadixString(16),
@@ -249,7 +265,10 @@ class _Conversation extends State<Conversation> {
             'starting' => t.openingMic,
             'listening' => t.listening,
             'transcribing' => t.transcribing,
-            _ => status(s['state']),
+            _ =>
+              showKeyboard && s['state'] == 'ready'
+                  ? t.typePrompt
+                  : status(s['state']),
           };
     final samples =
         (book.capabilities['sample_turns'][s['preferred_locale']] as List)
@@ -266,6 +285,26 @@ class _Conversation extends State<Conversation> {
               : t.liveMode,
           sub: sample ? t.sampleHint : t.liveNotice,
         ),
+        if (book.voice && !sample) ...[
+          FilterChip(
+            label: Text(book.preferences.aloud ? t.soundOn : t.soundOff),
+            avatar: Icon(
+              book.preferences.aloud ? Icons.volume_up : Icons.volume_off,
+            ),
+            selected: book.preferences.aloud,
+            showCheckmark: false,
+            onSelected: (enabled) {
+              book.preferences.set('aloud', enabled.toString());
+              if (enabled) {
+                primePlayback();
+              } else if (playing) {
+                quiet(pauseConversation: false);
+              }
+              setState(() {});
+            },
+          ),
+          const SizedBox(height: 12),
+        ],
         if (!book.live && !sample) ...[
           Sheet(
             color: AshaColors.pendingBg,
@@ -342,7 +381,10 @@ class _Conversation extends State<Conversation> {
                       ? quiet
                       : recording || busy
                       ? null
-                      : speak,
+                      : () {
+                          primePlayback();
+                          speak();
+                        },
                   icon: Icon(playing ? Icons.stop : Icons.volume_up_outlined),
                   label: Text(playing ? t.stopAudio : t.replay),
                 ),
@@ -419,6 +461,36 @@ class _Conversation extends State<Conversation> {
               }
             },
           ),
+        if (!sample && !quick && s['revision'] == 0 && book.live) ...[
+          const SizedBox(height: 12),
+          Text(t.suggestionLabel, style: small),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final prompt in [
+                (label: t.suggestVisit, text: samples.first),
+                (label: t.suggestReminder, text: samples.last),
+              ])
+                OutlinedButton(
+                  onPressed: canInterrupt
+                      ? () {
+                          voice.currentState?.pause();
+                          setState(() {
+                            field.text = prompt.text;
+                            field.selection = TextSelection.collapsed(
+                              offset: field.text.length,
+                            );
+                            source = 'keyboard';
+                            showKeyboard = true;
+                          });
+                        }
+                      : null,
+                  child: Text(prompt.label),
+                ),
+            ],
+          ),
+        ],
         if (sample)
           Sheet(
             color: AshaColors.white,
@@ -475,17 +547,29 @@ class _Conversation extends State<Conversation> {
           ),
         if (quick) Text(t.dictation, style: small),
         if (showField)
-          Align(
-            alignment: Alignment.centerRight,
-            child: FilledButton.icon(
-              onPressed: canSend ? () => send() : null,
-              icon: const Icon(Icons.arrow_upward),
-              label: Text(t.send),
+          ValueListenableBuilder<TextEditingValue>(
+            valueListenable: field,
+            builder: (context, value, child) => Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton.icon(
+                onPressed: canSend && value.text.trim().isNotEmpty
+                    ? () => send()
+                    : null,
+                icon: const Icon(Icons.arrow_upward),
+                label: Text(t.send),
+              ),
             ),
           ),
         if (issue != null) ...[
           const SizedBox(height: 12),
           Trouble(issue!, retry: busy || playing || recording ? null : retry),
+          if (!sample &&
+              issue is ApiError &&
+              [429, 503].contains((issue as ApiError).status))
+            TextButton(
+              onPressed: () => context.go(AppPaths.sampleConversation),
+              child: Text(t.sample),
+            ),
         ],
       ],
     );

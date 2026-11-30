@@ -17,7 +17,7 @@ class Preferences extends ChangeNotifier {
 
   String get input => voiceLanguage('input');
   String get output => voiceLanguage('output');
-  bool get aloud => web.window.localStorage.getItem('asha.aloud') == 'true';
+  bool get aloud => web.window.localStorage.getItem('asha.aloud') != 'false';
   void set(String key, String value) {
     web.window.localStorage.setItem('asha.$key', value);
     notifyListeners();

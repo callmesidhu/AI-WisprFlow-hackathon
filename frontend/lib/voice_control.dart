@@ -114,6 +114,7 @@ class VoiceControlState extends State<VoiceControl> {
       return;
     }
     final attempt = ++generation;
+    if (book.preferences.aloud) primePlayback();
     setState(() => phase = 'starting');
     widget.onPhase('starting');
     widget.onActive(true);

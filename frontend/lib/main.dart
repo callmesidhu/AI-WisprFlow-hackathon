@@ -151,6 +151,8 @@ class _AshaSathi extends State<AshaSathi> {
                       ? 'sample'
                       : 'live',
                   quick: state.uri.queryParameters['entry'] == 'quick',
+                  suggestedVisit:
+                      state.uri.queryParameters['suggestion'] == 'visit',
                 ),
               ),
             ),

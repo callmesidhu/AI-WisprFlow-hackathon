@@ -86,13 +86,13 @@ class _HomeState extends State<Home> {
           onTap: () => context.go(AppPaths.quickReport),
         ),
         const SizedBox(height: 8),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: () => context.go(AppPaths.sampleConversation),
-            icon: const MotionIcon(Icons.auto_stories_outlined, size: 19),
-            label: Text(t.sample),
+        Text(t.suggestionLabel, style: small),
+        OutlinedButton.icon(
+          onPressed: () => context.go(
+            book.live ? AppPaths.suggestedVisit : AppPaths.sampleConversation,
           ),
+          icon: const MotionIcon(Icons.auto_stories_outlined, size: 18),
+          label: Text(book.live ? t.suggestVisit : t.sample),
         ),
         const SizedBox(height: 24),
         Row(
