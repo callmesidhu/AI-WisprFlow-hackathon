@@ -32,6 +32,7 @@ class Shell extends StatelessWidget {
         .indexWhere((route) => path == route || path.startsWith('$route/'))
         .clamp(0, 3);
     void select(int index) {
+      Tooltip.dismissAllToolTips();
       FocusManager.instance.primaryFocus?.unfocus();
       if (onTab != null) {
         onTab!(index);

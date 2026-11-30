@@ -123,7 +123,12 @@ class _Entries extends State<Entries> {
               child: ListTile(
                 leading: const Icon(Icons.menu_book_outlined),
                 title: Text(r['household_name'], style: title(20)),
-                subtitle: Text('${r['area']} · ${visitWhen(r)}'),
+                subtitle: Text(
+                  [
+                    r['area'],
+                    visitWhen(r),
+                  ].where((value) => value != '').join(' · '),
+                ),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.go(AppPaths.report(r['_id'])),
               ),
@@ -146,7 +151,10 @@ class _Entries extends State<Entries> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '${r['household_name']} · ${r['area']}',
+                      [
+                        r['household_name'],
+                        r['area'],
+                      ].where((value) => value != '').join(' · '),
                       style: title(20),
                     ),
                     Text(r['reason_en']),

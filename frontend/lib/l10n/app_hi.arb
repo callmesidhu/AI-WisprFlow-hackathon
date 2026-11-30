@@ -105,5 +105,7 @@
   "preparingAudio": "आवाज़ तैयार हो रही है…",
   "yourTurn": "आप",
   "assistantName": "आशासाथी",
-  "correctionHint": "सुधार बोलें या नीचे लिखें।"
+  "correctionHint": "सुधार बोलें या नीचे लिखें।",
+  "exportPdf": "प्रिंट करें / PDF सहेजें",
+  "exportSheet": "CSV डाउनलोड करें"
 }

@@ -108,7 +108,7 @@ class _Conversation extends State<Conversation> {
 
   Future<void> speak() async {
     final s = session;
-    if (s == null || recording || !book.live) return;
+    if (s == null || recording || !book.voice) return;
     final epoch = ++playback;
     setState(() {
       playing = true;
@@ -165,7 +165,7 @@ class _Conversation extends State<Conversation> {
       });
       revealLatest();
       if ((handsFree || book.preferences.aloud) &&
-          book.live &&
+          book.voice &&
           data['mode'] == 'live') {
         if (recording) setState(() => recording = false);
         await speak();
@@ -336,7 +336,7 @@ class _Conversation extends State<Conversation> {
                 const SizedBox(height: 8),
                 if (!sample) Text(t.correctionHint, style: small),
               ],
-              if (book.live && !sample)
+              if (book.voice && !sample)
                 TextButton.icon(
                   onPressed: playing
                       ? quiet
@@ -389,7 +389,7 @@ class _Conversation extends State<Conversation> {
           ),
         ),
         const SizedBox(height: 16),
-        if (!sample)
+        if (!sample && book.voice)
           VoiceControl(
             key: voice,
             enabled: book.live && !busy && !playing,

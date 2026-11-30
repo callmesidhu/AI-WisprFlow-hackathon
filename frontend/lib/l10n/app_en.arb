@@ -105,5 +105,7 @@
   "preparingAudio": "Preparing audio…",
   "yourTurn": "Your turn",
   "assistantName": "AshaSathi",
-  "correctionHint": "Speak your correction or type it below."
+  "correctionHint": "Speak your correction or type it below.",
+  "exportPdf": "Print / Save PDF",
+  "exportSheet": "Download CSV"
 }

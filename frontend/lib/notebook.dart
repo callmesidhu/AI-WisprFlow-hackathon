@@ -20,6 +20,11 @@ class Notebook extends InheritedWidget {
   static Notebook of(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<Notebook>()!;
   bool get live => capabilities['live'] == true;
+  bool get voice =>
+      (capabilities['languages'] as List?)?.any(
+        (lang) => lang['stt'] == 'configured' && lang['tts'] == 'configured',
+      ) ??
+      false;
   @override
   bool updateShouldNotify(Notebook old) =>
       old.capabilities != capabilities ||

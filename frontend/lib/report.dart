@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:web/web.dart' as web;
 import 'components.dart';
 import 'design.dart';
 import 'notebook.dart';
@@ -117,7 +118,13 @@ class _Report extends State<Report> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(r['household_name'], style: title(30)),
-              Text('${r['area']} · ${visitWhen(r)}', style: small),
+              Text(
+                [
+                  r['area'],
+                  visitWhen(r),
+                ].where((value) => value != '').join(' · '),
+                style: small,
+              ),
               SelectableText(r['_id'], style: mono),
               const Divider(height: 32),
               Text(t.english, style: title(22)),
@@ -148,6 +155,31 @@ class _Report extends State<Report> {
             ],
           ),
         ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            OutlinedButton.icon(
+              onPressed: () => web.window.open(
+                '/api/v1/reports/${widget.id}/export/print',
+                '_blank',
+                'noopener',
+              ),
+              icon: const Icon(Icons.picture_as_pdf_outlined),
+              label: Text(t.exportPdf),
+            ),
+            OutlinedButton.icon(
+              onPressed: () =>
+                  (web.HTMLAnchorElement()
+                        ..href = '/api/v1/reports/${widget.id}/export/csv'
+                        ..download = 'ashasathi-visit.csv')
+                      .click(),
+              icon: const Icon(Icons.table_chart_outlined),
+              label: Text(t.exportSheet),
+            ),
+          ],
+        ),
         const SizedBox(height: 24),
         LanguageField(t.choose, locale, translate),
         if (busy) const LinearProgressIndicator(),
@@ -163,7 +195,7 @@ class _Report extends State<Report> {
               ],
             ),
           ),
-        if (Notebook.of(context).live && text.isNotEmpty)
+        if (Notebook.of(context).voice && text.isNotEmpty)
           TextButton.icon(
             onPressed: speak,
             icon: Icon(playing ? Icons.stop : Icons.volume_up_outlined),

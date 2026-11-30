@@ -64,7 +64,7 @@ class _HomeState extends State<Home> {
               ),
             ),
             _ReadinessPill(
-              ready: book.live,
+              ready: book.voice,
               readyText: t.ready,
               unavailableText: t.unavailable,
             ),
@@ -73,8 +73,8 @@ class _HomeState extends State<Home> {
         const SizedBox(height: 24),
         Heading(t.hero, sub: t.talkHint),
         _ConversationCard(
-          ready: book.live,
-          readyText: book.live ? t.ready : t.unavailable,
+          ready: book.voice,
+          readyText: book.voice ? t.ready : t.unavailable,
           title: t.talk,
           description: t.talkHint,
           onTap: () => context.go(AppPaths.conversationNew),

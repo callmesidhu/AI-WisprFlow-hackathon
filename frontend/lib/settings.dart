@@ -81,11 +81,13 @@ class Settings extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(book.live ? t.ready : t.unavailable, style: title(22)),
+              Text(book.voice ? t.ready : t.unavailable, style: title(22)),
               const SizedBox(height: 8),
               Text(
                 book.live
-                    ? 'Sarvam AI · Saaras v4 / Bulbul v3 / Sarvam-105B / Sarvam Translate'
+                    ? (book.capabilities['llm_provider'] == 'Gemini'
+                          ? 'Gemini (${book.capabilities['llm_model'] ?? 'gemini'}) · Sarvam AI (STT/TTS/Translate)'
+                          : 'Sarvam AI · Saaras v4 / Bulbul v3 / Sarvam-105B / Sarvam Translate')
                     : t.keyHelp,
               ),
               const SizedBox(height: 12),
